@@ -1,0 +1,63 @@
+# LabGuide
+
+An executable AI learning platform for project-based programming education.
+LabGuide is planned to combine course retrieval, a tool-using agent, isolated
+compilation and testing, progressive hints, and persistent learning evidence.
+
+**Status: project foundation in progress.** An integrated application, model
+evaluation and public code execution are not available yet.
+
+## Start here
+
+- [Original project plan v1.0](docs/reference/LabGuide_Project_Plan_v1.0.md)
+- [Implementation order](tasks/plan.md) and [current tasks](tasks/todo.md)
+- [Step-by-step development record](docs/development/2026-10-21.md)
+- [Environment record](docs/development/environment.md)
+- [Portfolio evidence](docs/portfolio.md)
+
+The canonical project directory is `/path/to/LabGuide`.
+The separate `Documents/ChatGPT/LabGuide` folder is not the source repository.
+
+## First learning scenario
+
+A learner writes a C program that counts lines in a text file, runs public tests,
+asks for a hint grounded in course materials and execution evidence, edits the
+code, and verifies the new version. Results must stay attached to the version
+that was actually tested. Public test success alone does not complete the task.
+
+## Repository map
+
+| Directory | Responsibility | Implementation status |
+| --- | --- | --- |
+| `apps/web` | React and TypeScript learning workspace | Planned |
+| `services/api` | FastAPI sessions, workspaces and job API | Planned |
+| `services/runner` | Independent worker and execution client | Planned |
+| `packages/course_schema` | Versioned course package contract | Planned |
+| `data/sample_courses` | Original student-visible material and tasks | Planned |
+| `evals/cases`, `evals/graders` | Evaluation cases and independent grading | Planned |
+| `experiments` | B0–B3 comparisons, configurations and results | Planned |
+| `docs` | Architecture, decisions, learning log and evidence | Started |
+| `deploy` | Database and Linux execution infrastructure | Planned |
+
+## Development
+
+Run instructions are added with each verified component. At this stage, inspect
+the task list and development record; there is no application start command.
+Each increment receives a separate Git commit after its relevant checks pass.
+
+## Evidence and release boundaries
+
+The project plan describes intended capabilities and targets. It does not report
+achieved accuracy, real users or learning improvements. Store real failures and
+raw measurements alongside successful examples. Teacher answers and hidden
+grading data must never enter student bundles or student retrieval indexes.
+
+Untrusted code execution requires a separately validated Linux isolation
+environment. A local compiler or ordinary development container does not meet
+that release gate. See the project plan, sections 8 and 14.
+
+## License and hosting
+
+No distribution license or remote repository has been selected yet. All new
+sample course content will be authored for this project; third-party sources
+must retain attribution and usage terms.

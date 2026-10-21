@@ -1,0 +1,36 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+
+# Web
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local runtime and large experiment outputs
+*.sqlite3
+*.log
+.local/
+experiments/outputs/
+
+# Editors and operating system
+.DS_Store
+.idea/
+.vscode/
