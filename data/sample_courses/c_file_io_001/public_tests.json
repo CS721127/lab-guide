@@ -1,0 +1,7 @@
+[
+  {"name": "empty_file", "input_file": "", "expected_stdout": "lines=0\n"},
+  {"name": "unterminated_line", "input_file": "hello", "expected_stdout": "lines=1\n"},
+  {"name": "terminated_line", "input_file": "hello\n", "expected_stdout": "lines=1\n"},
+  {"name": "two_lines", "input_file": "hello\nworld\n", "expected_stdout": "lines=2\n"},
+  {"name": "blank_line", "input_file": "\n", "expected_stdout": "lines=1\n"}
+]

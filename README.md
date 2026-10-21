@@ -32,18 +32,27 @@ that was actually tested. Public test success alone does not complete the task.
 | `apps/web` | React and TypeScript learning workspace | Planned |
 | `services/api` | FastAPI sessions, workspaces and job API | Planned |
 | `services/runner` | Independent worker and execution client | Planned |
-| `packages/course_schema` | Versioned course package contract | Planned |
-| `data/sample_courses` | Original student-visible material and tasks | Planned |
-| `evals/cases`, `evals/graders` | Evaluation cases and independent grading | Planned |
+| `packages/course_schema` | Readable versioned course convention | First convention written |
+| `data/sample_courses` | Original student-visible material and tasks | First course authored |
+| `evals` | Evaluation cases and independent grading | Development fixture checks only |
 | `experiments` | B0–B3 comparisons, configurations and results | Planned |
 | `docs` | Architecture, decisions, learning log and evidence | Started |
 | `deploy` | Database and Linux execution infrastructure | Planned |
 
 ## Development
 
-Run instructions are added with each verified component. At this stage, inspect
-the task list and development record; there is no application start command.
-Each increment receives a separate Git commit after its relevant checks pass.
+Using Python 3.13 and a C compiler, install the tested dependency versions and
+check the developer-owned exercise fixtures:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.lock
+.venv/bin/python -m pytest evals/test_first_exercise.py -q
+```
+
+These checks compile only the reviewed reference/bug examples. There is no
+student code execution service yet. Each increment receives a separate Git
+commit after its relevant behavior checks pass.
 
 ## Evidence and release boundaries
 

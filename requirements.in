@@ -1,0 +1,5 @@
+# Direct dependencies; requirements.lock records the versions actually installed.
+fastapi
+uvicorn
+pytest
+httpx

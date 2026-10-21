@@ -1,0 +1,27 @@
+id: c-file-001
+version: 1.0.0
+title: Counting Lines in a Text File
+course: introductory-c
+language: c
+difficulty: beginner
+concepts:
+  - file_io
+  - eof_handling
+  - error_handling
+  - edge_cases
+entrypoint: main.c
+execution_profile: c17_strict
+statement: statement.md
+materials:
+  - id: file_operations
+    path: materials/file_operations.md
+    version: 1.0.0
+    visibility: student
+  - id: eof_handling
+    path: materials/eof_handling.md
+    version: 1.0.0
+    visibility: student
+public_test_suite: c-file-001-public-v1
+public_tests: public_tests.json
+hint_policy:
+  levels: [conceptual, location, guided_next_step]
