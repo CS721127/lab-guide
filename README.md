@@ -14,6 +14,9 @@ evaluation and public code execution are not available yet.
 - [Step-by-step development record](docs/development/2026-10-21.md)
 - [Environment record](docs/development/environment.md)
 - [Portfolio evidence](docs/portfolio.md)
+- [Workspace design and rationale](docs/architecture/workspace-design.md)
+- [View the workspace sketch](http://127.0.0.1:8765/docs/architecture/workspace-sketch.html)
+  (while the local preview service is running)
 
 The canonical project directory is `/path/to/LabGuide`.
 The separate `Documents/ChatGPT/LabGuide` folder is not the source repository.
@@ -53,6 +56,14 @@ python3 -m venv .venv
 These checks compile only the reviewed reference/bug examples. There is no
 student code execution service yet. Each increment receives a separate Git
 commit after its relevant behavior checks pass.
+
+To reopen the sketch locally:
+
+```sh
+.venv/bin/python -m http.server 8765 --bind 127.0.0.1
+```
+
+The sketch is a design artifact, not the React application or execution service.
 
 ## Evidence and release boundaries
 
