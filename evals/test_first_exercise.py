@@ -12,6 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 COURSE = ROOT / "data/sample_courses/c_file_io_001"
 FIXTURES = ROOT / "evals/fixtures/c_file_io_001"
 PUBLIC_CASES = json.loads((COURSE / "public_tests.json").read_text())
+# A local smoke-test watchdog includes macOS process startup, not just C runtime.
+# It is not the execution limit of the future isolated student-code service.
+FIXTURE_WATCHDOG_SECONDS = 10
 
 
 @pytest.fixture(scope="session")
@@ -36,7 +39,7 @@ def run_file(binary, tmp_path, content):
     path.write_bytes(content)
     return subprocess.run(
         [str(binary), str(path)], cwd=tmp_path, capture_output=True,
-        text=True, timeout=2,
+        text=True, timeout=FIXTURE_WATCHDOG_SECONDS,
     )
 
 
@@ -64,7 +67,7 @@ def test_reference_handles_development_edges(programs, tmp_path, content, expect
 def test_reference_reports_input_errors(programs, tmp_path, arguments):
     result = subprocess.run(
         [str(programs["reference"]), *arguments], cwd=tmp_path,
-        capture_output=True, text=True, timeout=2,
+        capture_output=True, text=True, timeout=FIXTURE_WATCHDOG_SECONDS,
     )
     assert result.returncode != 0
     assert result.stdout == ""

@@ -4,8 +4,9 @@ An executable AI learning platform for project-based programming education.
 LabGuide is planned to combine course retrieval, a tool-using agent, isolated
 compilation and testing, progressive hints, and persistent learning evidence.
 
-**Status: project foundation in progress.** An integrated application, model
-evaluation and public code execution are not available yet.
+**Status: P0 design complete; P1.1 API health verified.** The first course and
+workspace sketch exist. An integrated application, model evaluation and public
+student-code execution are not available yet.
 
 ## Start here
 
@@ -33,7 +34,7 @@ that was actually tested. Public test success alone does not complete the task.
 | Directory | Responsibility | Implementation status |
 | --- | --- | --- |
 | `apps/web` | React and TypeScript learning workspace | Planned |
-| `services/api` | FastAPI sessions, workspaces and job API | Planned |
+| `services/api` | FastAPI sessions, workspaces and job API | Health endpoint verified; business routes planned |
 | `services/runner` | Independent worker and execution client | Planned |
 | `packages/course_schema` | Readable versioned course convention | First convention written |
 | `data/sample_courses` | Original student-visible material and tasks | First course authored |
@@ -57,6 +58,16 @@ These checks compile only the reviewed reference/bug examples. There is no
 student code execution service yet. Each increment receives a separate Git
 commit after its relevant behavior checks pass.
 
+Start the implemented API:
+
+```sh
+.venv/bin/python -m uvicorn labguide_api.main:app \
+  --app-dir services/api/src --host 127.0.0.1 --port 8000
+```
+
+Visit [API health](http://127.0.0.1:8000/health). It reports API liveness only.
+Run all current behavior checks with `.venv/bin/python -m pytest -q`.
+
 To reopen the sketch locally:
 
 ```sh
@@ -64,6 +75,8 @@ To reopen the sketch locally:
 ```
 
 The sketch is a design artifact, not the React application or execution service.
+
+Next: [prepare the local database environment](docs/development/next-step.md).
 
 ## Evidence and release boundaries
 
