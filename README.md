@@ -4,8 +4,9 @@ An executable AI learning platform for project-based programming education.
 LabGuide is planned to combine course retrieval, a tool-using agent, isolated
 compilation and testing, progressive hints, and persistent learning evidence.
 
-**Status: P0 design complete; P1.1 API health verified.** The first course and
-workspace sketch exist. An integrated application, model evaluation and public
+**Status: P0 design and P1.2 database foundation verified.** PostgreSQL,
+versioned migrations, API health/readiness and a container-recreation probe work
+locally. An integrated learning application, model evaluation and public
 student-code execution are not available yet.
 
 ## Start here
@@ -13,6 +14,7 @@ student-code execution are not available yet.
 - [Original project plan v1.0](docs/reference/LabGuide_Project_Plan_v1.0.md)
 - [Implementation order](tasks/plan.md) and [current tasks](tasks/todo.md)
 - [Step-by-step development record](docs/development/2026-10-21.md)
+- [Database implementation walkthrough (中文)](docs/development/2026-10-22.md)
 - [Environment record](docs/development/environment.md)
 - [Portfolio evidence](docs/portfolio.md)
 - [Workspace design and rationale](docs/architecture/workspace-design.md)
@@ -34,14 +36,14 @@ that was actually tested. Public test success alone does not complete the task.
 | Directory | Responsibility | Implementation status |
 | --- | --- | --- |
 | `apps/web` | React and TypeScript learning workspace | Planned |
-| `services/api` | FastAPI sessions, workspaces and job API | Health endpoint verified; business routes planned |
+| `services/api` | FastAPI sessions, workspaces and job API | Health, database readiness and first migration verified; business routes planned |
 | `services/runner` | Independent worker and execution client | Planned |
 | `packages/course_schema` | Readable versioned course convention | First convention written |
 | `data/sample_courses` | Original student-visible material and tasks | First course authored |
 | `evals` | Evaluation cases and independent grading | Development fixture checks only |
 | `experiments` | B0–B3 comparisons, configurations and results | Planned |
 | `docs` | Architecture, decisions, learning log and evidence | Started |
-| `deploy` | Database and Linux execution infrastructure | Planned |
+| `deploy` | Database and Linux execution infrastructure | Local PostgreSQL verified; Linux runner planned |
 
 ## Development
 
@@ -68,6 +70,15 @@ Start the implemented API:
 Visit [API health](http://127.0.0.1:8000/health). It reports API liveness only.
 Run all current behavior checks with `.venv/bin/python -m pytest -q`.
 
+For database setup, follow [the local database instructions](deploy/README.md).
+Once it is started and migrated, [API readiness](http://127.0.0.1:8000/ready)
+checks the application database connection and required course table. Live
+database checks run explicitly:
+
+```sh
+.venv/bin/python -m pytest services/api/integration_tests/test_database.py -q
+```
+
 To reopen the sketch locally:
 
 ```sh
@@ -76,7 +87,7 @@ To reopen the sketch locally:
 
 The sketch is a design artifact, not the React application or execution service.
 
-Next: [prepare the local database environment](docs/development/next-step.md).
+Next: [sessions and immutable code versions](docs/development/next-step.md).
 
 ## Evidence and release boundaries
 

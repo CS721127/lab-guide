@@ -30,3 +30,13 @@ The API will use `labguide_app`; migrations use `labguide_admin`. See
 [ADR-0002](../docs/decisions/0002-local-postgresql-and-migrations.md) for reasoning
 and exact dependency versions. This database container is not the future
 student-code execution sandbox.
+
+With the API running on port 8000, reproduce the database fault/recreation probe:
+
+```sh
+PYTHONPATH=services/api/src .venv/bin/python deploy/check_database_recovery.py
+```
+
+This temporarily stops/recreates only this project's database, preserves its
+volume, checks actual HTTP states and a committed synthetic row, then cleans
+up that row. Use it when a short local database interruption is acceptable.
