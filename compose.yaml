@@ -1,0 +1,31 @@
+name: labguide
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:9d9c930220cb9bf2f956d10a8f909cf9973d9672ca0278aef2c1e6facccad2e0
+    environment:
+      POSTGRES_USER: labguide_admin
+      POSTGRES_DB: labguide
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+    ports:
+      - "127.0.0.1:${LABGUIDE_DB_PORT:-55432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./deploy/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    secrets:
+      - db_admin_password
+      - db_app_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U labguide_admin -d labguide"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres_data:
+
+secrets:
+  db_admin_password:
+    file: ./.local/db-admin-password
+  db_app_password:
+    file: ./.local/db-app-password

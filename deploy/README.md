@@ -1,0 +1,32 @@
+# Local database development
+
+Requirements: Docker Desktop running, Python 3.13 and dependencies from
+`requirements.lock`. Commands run from the repository root.
+
+```sh
+.venv/bin/python deploy/prepare_local_database.py
+docker compose up -d --wait db
+.venv/bin/alembic upgrade head
+.venv/bin/alembic current
+.venv/bin/python -m pytest services/api/integration_tests/test_database.py -q
+```
+
+The preparation command creates local secrets once and preserves existing
+ones. Do not regenerate them to change a database password: initialization runs
+only on the first start with an empty volume. `compose.yaml` records the image
+digest, loopback port, secret mounts, named volume and database health check.
+
+The first migration creates `courses` and grants business DML access to the
+ordinary application role. Tests use unique synthetic rows and delete only
+those rows. Run live database checks explicitly; the default offline test suite
+does not start Docker or require a running database.
+
+For ordinary stopping/restarting, use `docker compose stop db` and
+`docker compose up -d --wait db`. `docker compose down` retains the named volume.
+`docker compose down -v` removes the database data and is not a routine restart
+command. Backups are a separate future task.
+
+The API will use `labguide_app`; migrations use `labguide_admin`. See
+[ADR-0002](../docs/decisions/0002-local-postgresql-and-migrations.md) for reasoning
+and exact dependency versions. This database container is not the future
+student-code execution sandbox.

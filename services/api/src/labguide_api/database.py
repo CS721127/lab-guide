@@ -1,0 +1,48 @@
+from functools import lru_cache
+import os
+from pathlib import Path
+
+from dotenv import dotenv_values
+from sqlalchemy import URL, create_engine, text
+from sqlalchemy.engine import Engine
+
+
+ROOT = Path(__file__).resolve().parents[4]
+
+
+class DatabaseConfigurationError(RuntimeError):
+    """Required local database configuration is unavailable."""
+
+
+def database_url(*, admin: bool = False) -> URL:
+    values = dotenv_values(ROOT / ".env", interpolate=False)
+    host = os.environ.get("LABGUIDE_DB_HOST", values.get("LABGUIDE_DB_HOST") or "127.0.0.1")
+    port = os.environ.get("LABGUIDE_DB_PORT", values.get("LABGUIDE_DB_PORT") or "55432")
+    name = "db-admin-password" if admin else "db-app-password"
+    try:
+        password = (ROOT / ".local" / name).read_text().strip()
+        port_number = int(port)
+        if not password or not 1 <= port_number <= 65535:
+            raise ValueError("Invalid local database configuration")
+    except (OSError, ValueError) as error:
+        raise DatabaseConfigurationError("Local database configuration is unavailable") from error
+    return URL.create(
+        "postgresql+psycopg",
+        username="labguide_admin" if admin else "labguide_app",
+        password=password, host=host, port=port_number, database="labguide",
+    )
+
+
+@lru_cache(maxsize=1)
+def app_engine() -> Engine:
+    return create_engine(
+        database_url(), pool_pre_ping=True, pool_size=2, max_overflow=1,
+        pool_timeout=3,
+        connect_args={"connect_timeout": 3, "options": "-c statement_timeout=3000"},
+        hide_parameters=True,
+    )
+
+
+def check_database() -> None:
+    with app_engine().connect() as connection:
+        connection.execute(text("SELECT id FROM public.courses LIMIT 0"))

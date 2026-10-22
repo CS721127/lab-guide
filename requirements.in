@@ -3,3 +3,7 @@ fastapi
 uvicorn
 pytest
 httpx
+sqlalchemy
+alembic
+psycopg[binary]
+python-dotenv
