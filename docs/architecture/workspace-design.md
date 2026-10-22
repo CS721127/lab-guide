@@ -39,3 +39,17 @@ not integrated. The page states this clearly; no program pass is fabricated.
 - Labels, keyboard access and mobile panel switching remain usable.
 
 Visual review of the sketch does not establish the future runtime criteria.
+
+## P1.3 working page — 2026-10-22
+
+`apps/web` now implements the exercise, editable code, saved-version feedback,
+pending save retries and conflict comparison with React/TypeScript. It keeps
+the sketch's green/neutral tokens and three-panel layout. Narrow windows use
+panel buttons; desktop keeps task and saved evidence visible beside code.
+
+Real browser checks cover create/save/restore, a second page's stale save,
+API interruption/retry, material expansion and keyboard panel switching.
+Screenshots include the visible narrow workspace and a desktop workspace.
+These checks do not establish a full accessibility audit or all device sizes.
+Run, AI Hint and Verify remain disabled until their services are implemented.
+The page is at `http://127.0.0.1:5180/`; the HTML sketch remains historical.

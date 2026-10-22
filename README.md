@@ -4,10 +4,27 @@ An executable AI learning platform for project-based programming education.
 LabGuide is planned to combine course retrieval, a tool-using agent, isolated
 compilation and testing, progressive hints, and persistent learning evidence.
 
-**Status: P0 design and P1.2 database foundation verified.** PostgreSQL,
-versioned migrations, API health/readiness and a container-recreation probe work
-locally. An integrated learning application, model evaluation and public
-student-code execution are not available yet.
+**Status: P1.3 local save/restore workflow verified on Mac.** The React page can
+start an exercise, edit code, save immutable versions and restore them. FastAPI
+and PostgreSQL handle duplicate requests, concurrent edits and transaction
+rollback. Execution, AI hints and independent grading are still pending.
+Remote deployment is deferred at the user's request.
+
+## Run locally on Mac
+
+With Docker Desktop running and dependencies installed:
+
+```sh
+cd /path/to/LabGuide
+.venv/bin/python deploy/start_local.py
+```
+
+Open [the working learning workspace](http://127.0.0.1:5180/). The launcher starts
+the database, applies migrations, checks the sample course and starts API/web.
+`Ctrl+C` stops those API/web processes and preserves database data. See the
+[Mac walkthrough (中文)](docs/development/local-mac.md) for first installation,
+save states, conflict handling and validation commands. This is a loopback-only,
+single-user development app; keep external access disabled.
 
 ## Start here
 
@@ -15,6 +32,7 @@ student-code execution are not available yet.
 - [Implementation order](tasks/plan.md) and [current tasks](tasks/todo.md)
 - [Step-by-step development record](docs/development/2026-10-21.md)
 - [Database implementation walkthrough (中文)](docs/development/2026-10-22.md)
+- [Local sessions and version decisions](docs/decisions/0003-local-sessions-and-code-versions.md)
 - [Environment record](docs/development/environment.md)
 - [Portfolio evidence](docs/portfolio.md)
 - [Workspace design and rationale](docs/architecture/workspace-design.md)
@@ -35,8 +53,8 @@ that was actually tested. Public test success alone does not complete the task.
 
 | Directory | Responsibility | Implementation status |
 | --- | --- | --- |
-| `apps/web` | React and TypeScript learning workspace | Planned |
-| `services/api` | FastAPI sessions, workspaces and job API | Health, database readiness and first migration verified; business routes planned |
+| `apps/web` | React and TypeScript learning workspace | Working exercise/edit/save/restore flow; run/AI controls pending |
+| `services/api` | FastAPI sessions, workspaces and job API | Health/readiness, exercise snapshots, sessions and immutable saves verified; jobs planned |
 | `services/runner` | Independent worker and execution client | Planned |
 | `packages/course_schema` | Readable versioned course convention | First convention written |
 | `data/sample_courses` | Original student-visible material and tasks | First course authored |
@@ -72,11 +90,11 @@ Run all current behavior checks with `.venv/bin/python -m pytest -q`.
 
 For database setup, follow [the local database instructions](deploy/README.md).
 Once it is started and migrated, [API readiness](http://127.0.0.1:8000/ready)
-checks the application database connection and required course table. Live
+checks the application database connection and required business tables. Live
 database checks run explicitly:
 
 ```sh
-.venv/bin/python -m pytest services/api/integration_tests/test_database.py -q
+.venv/bin/python -m pytest services/api/integration_tests -q
 ```
 
 To reopen the sketch locally:
@@ -87,7 +105,7 @@ To reopen the sketch locally:
 
 The sketch is a design artifact, not the React application or execution service.
 
-Next: [sessions and immutable code versions](docs/development/next-step.md).
+Next: [durable execution jobs](docs/development/next-step.md).
 
 ## Evidence and release boundaries
 
