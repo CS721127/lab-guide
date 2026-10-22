@@ -45,4 +45,8 @@ def app_engine() -> Engine:
 
 def check_database() -> None:
     with app_engine().connect() as connection:
-        connection.execute(text("SELECT id FROM public.courses LIMIT 0"))
+        # Fixed identifiers only. Check business tables without reading learner data.
+        for table, column in (("courses", "id"), ("exercise_versions", "snapshot"),
+                              ("sessions", "id"), ("workspace_versions", "code"),
+                              ("request_intents", "key")):
+            connection.execute(text(f"SELECT {column} FROM public.{table} LIMIT 0"))

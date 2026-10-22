@@ -8,7 +8,7 @@ from labguide_api.main import app
 def test_health_reports_api_liveness_without_external_services():
     async def request_health():
         async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test",
+            transport=ASGITransport(app=app), base_url="http://127.0.0.1",
         ) as client:
             return await client.get("/health")
 

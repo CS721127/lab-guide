@@ -12,7 +12,7 @@ from labguide_api.database import DatabaseConfigurationError
 def request_readiness():
     async def request():
         async with AsyncClient(
-            transport=ASGITransport(app=main.app), base_url="http://test",
+            transport=ASGITransport(app=main.app), base_url="http://127.0.0.1",
         ) as client:
             return await client.get("/ready")
     return asyncio.run(request())

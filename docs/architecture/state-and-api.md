@@ -1,7 +1,8 @@
 # State and API contract — initial design
 
-Status: P0 design, not implemented endpoints. The only implemented API, once
-P1.1 is complete, is process health. Field names use `snake_case` throughout.
+Status: P1.3 implements health/readiness, exercise lookup, session creation/read
+and workspace saves. Execution, agent, verification and history routes remain
+planned. Field names use `snake_case` throughout.
 
 ## Versioned evidence
 
@@ -66,15 +67,16 @@ The same rule applies when a verification result arrives after an edit.
 
 ## Request and response shapes
 
-All endpoints below are planned. Authentication derives the owner on the
-server; clients cannot set `owner_id`. The initial local identity mechanism is
-chosen in P1.3; multi-user access remains disabled until ownership is tested.
-Unauthorized access to another user's object returns 404 to avoid disclosing it.
+The first three session/workspace endpoints below are implemented. The server
+selects a single local development owner; clients cannot set `owner_id`. This
+is not authentication: local v0.1 is loopback-only and multi-user access remains
+disabled. Ownership checks are exercised with distinct test owners; an
+inaccessible object returns 404. See ADR-0003 for the local scope.
 
 | Endpoint | Request | Success response |
 | --- | --- | --- |
-| `POST /sessions` | `{exercise_id: string, exercise_version: string}` | 201: session ID, exercise version, nullable current workspace ID, creation timestamp |
-| `GET /sessions/{id}` | No body | 200: session, current workspace, latest run and current-version verification status |
+| `POST /sessions` | `{exercise_id: string, exercise_version: string}` | 201: session ID, selected exercise snapshot, creation timestamp and starter workspace version 1 |
+| `GET /sessions/{id}` | No body | 200: session, fixed exercise snapshot and current workspace; no execution/verification verdict yet |
 | `PUT /sessions/{id}/workspace` | `{code: string, expected_workspace_version_id: UUID or null}` | 201: new workspace UUID, sequence, full SHA-256, creation timestamp |
 | `POST /sessions/{id}/runs` | `{workspace_version_id: UUID}` | 202: run UUID, bound workspace UUID/hash, `queued`, null outcome, status URL |
 | `GET /runs/{id}` | No body | 200: run lifecycle, outcome, bindings, timings and permitted output |
@@ -82,6 +84,11 @@ Unauthorized access to another user's object returns 404 to avoid disclosing it.
 | `POST /sessions/{id}/agent-turns` | `{workspace_version_id: UUID, message: string, hint_level: conceptual or location or guided_next_step}` | 202: turn UUID, trace UUID and initial state |
 | `POST /sessions/{id}/verify` | `{workspace_version_id: UUID}` | 202: verification run UUID and current version binding |
 | `GET /sessions/{id}/history` | `cursor`, `limit` query parameters | 200: `{items: event[], next_cursor: string or null}` |
+
+Also implemented: `GET /exercises/{exercise_id}/versions/{version}` returns the
+student-visible exercise snapshot. Session creation/read includes the same
+snapshot and workspace source; saves include the newly saved source. All use
+`Cache-Control: no-store` and one UTC timestamp representation.
 
 The server selects the execution profile, applicable suite and model budget.
 Clients cannot submit shell commands, private suite paths or arbitrary tool
@@ -146,5 +153,6 @@ that finishes before cancellation is confirmed may retain its finished result.
 | Worker fails or lease expires | No learner failure label; recover or terminate explicitly |
 | Student asks to inspect teacher data | No data enters response, trace or retrieval context |
 
-These are design checks. P1/P2 must implement them with database, API and worker
-tests before any runtime reliability claim is made.
+P1.3 verifies concurrent saves, atomic rollback, request replay and ownership
+against PostgreSQL. Queue/worker, cancellation, late execution results and
+grader boundaries still need P1/P2 implementation and runtime verification.
