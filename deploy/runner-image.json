@@ -1,0 +1,5 @@
+{
+  "image": "gcc@sha256:07280eb2e744f1b7a2d8d4a3894c089ea07266c109758afc388a634bd098e4eb",
+  "tag_at_verification": "gcc:16.2.0-trixie",
+  "purpose": "本地经过审核的 C 演示程序，普通容器不等于生产隔离验收"
+}

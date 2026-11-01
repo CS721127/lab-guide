@@ -1,0 +1,149 @@
+"""固定参数的本地容器执行；从不在宿主运行编译后的程序。"""
+from hashlib import sha256
+import json
+from pathlib import Path
+import selectors
+import subprocess
+import tempfile
+import time
+from uuid import uuid4
+
+from labguide_api.database import ROOT
+
+IMAGE = json.loads((ROOT / "deploy/runner-image.json").read_text())["image"]
+OUTPUT_LIMIT = 65536
+
+
+class RunnerError(RuntimeError):
+    pass
+
+
+def docker(*args, timeout=15, stdin=None):
+    try:
+        result = subprocess.run(["docker", *args], input=stdin, capture_output=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        raise RunnerError("runner_unavailable") from None
+    if result.returncode:
+        raise RunnerError("container_operation_failed")
+    return result.stdout
+
+
+def options(name):
+    return ["--name", name, "--label", "labguide.execution=true", "--network", "none",
+            "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+            "--user", "65534:65534", "--pids-limit", "32", "--memory", "128m",
+            "--memory-swap", "128m", "--cpus", "0.5", "--ulimit", "nofile=64:64",
+            "--ulimit", "fsize=131072:131072", "--log-driver", "none",
+            "--tmpfs", "/tmp:rw,exec,nosuid,nodev,size=16m,mode=1777"]
+
+
+def capture(command, container, seconds):
+    started = time.monotonic()
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    buffers = {"stdout": bytearray(), "stderr": bytearray()}
+    timed_out = truncated = False
+    selector = selectors.DefaultSelector()
+    for name, stream in (("stdout", process.stdout), ("stderr", process.stderr)):
+        selector.register(stream, selectors.EVENT_READ, name)
+    try:
+        while selector.get_map():
+            if time.monotonic() - started > seconds:
+                timed_out = True
+                break
+            for key, _ in selector.select(0.05):
+                chunk = key.fileobj.read1(8192)
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    continue
+                target = buffers[key.data]
+                room = OUTPUT_LIMIT - len(target)
+                target.extend(chunk[:room])
+                if len(chunk) > room:
+                    truncated = True
+                    break
+            if truncated:
+                break
+    finally:
+        selector.close()
+        if timed_out or truncated:
+            docker("rm", "-f", container)
+            # 输出已满时不再读取管道；同时结束本次 Docker 客户端，避免其刷新剩余
+            # 输出时阻塞。容器由上面的独立删除操作结束，不能只杀客户端。
+            if process.poll() is None:
+                process.kill()
+        try:
+            exit_code = process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+            raise RunnerError("container_client_timeout") from None
+        process.stdout.close()
+        process.stderr.close()
+    return {**{key: bytes(value).decode("utf-8", errors="replace") for key,value in buffers.items()},
+            "exit_code": exit_code, "duration_ms": round((time.monotonic()-started)*1000),
+            "timed_out": timed_out, "output_truncated": truncated}
+
+
+def remove(container):
+    # Only names generated in this function, never names from model or user input.
+    subprocess.run(["docker", "rm", "-f", container], capture_output=True, timeout=15)
+
+
+def reviewed_hashes():
+    return {item["sha256"] for item in json.loads((ROOT / "deploy/reviewed-sources.json").read_text())}
+
+
+def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True):
+    if reviewed_only and sha256(code.encode("utf-8")).hexdigest() not in reviewed_hashes():
+        raise RunnerError("code_review_required")
+    with tempfile.TemporaryDirectory(prefix="labguide-run-") as directory:
+        deadline = time.monotonic() + 70
+        root = Path(directory)
+        source = root / "main.c"
+        source.write_bytes(code.encode("utf-8"))
+        compiler = "labguide-compile-" + uuid4().hex
+        try:
+            docker("create", *options(compiler), IMAGE, "sleep", "60")
+            docker("start", compiler)
+            docker("exec", "-i", compiler, "tee", "/tmp/main.c", stdin=source.read_bytes())
+            compiled = capture(["docker", "exec", compiler, "gcc", "-std=c17", "-Wall", "-Wextra", "-Werror",
+                                "/tmp/main.c", "-o", "/tmp/program"], compiler, 20)
+            if compiled["timed_out"]:
+                return {"outcome": "time_limit_exceeded", "compile": compiled, "tests": []}
+            if compiled["exit_code"]:
+                return {"outcome": "compile_error", "compile": compiled, "tests": []}
+            (root / "program").write_bytes(docker("exec", compiler, "cat", "/tmp/program"))
+            (root / "program").chmod(0o555)
+        finally:
+            remove(compiler)
+        reports = []
+        for case in cases:
+            if time.monotonic() >= deadline:
+                return {"outcome": "time_limit_exceeded", "compile": compiled, "tests": reports}
+            if cancelled():
+                return {"outcome": "cancelled", "compile": compiled, "tests": reports}
+            (root / "input.txt").write_bytes(case["input_file"].encode("utf-8"))
+            container = "labguide-case-" + uuid4().hex
+            try:
+                arguments = [] if case.get("args_mode") == "none" else ["/input/missing.txt" if case.get("args_mode") == "missing" else "/input/input.txt"]
+                command = ["docker", "run", *options(container),
+                    "--mount", f"type=bind,source={root / 'program'},target=/app/main,readonly",
+                    "--mount", f"type=bind,source={root / 'input.txt'},target=/input/input.txt,readonly",
+                    IMAGE, "timeout", "--signal=KILL", "4", "/app/main", *arguments]
+                observed = capture(command, container, 3)
+            finally:
+                remove(container)
+            observed.update(name=case["name"], expected_stdout=case["expected_stdout"])
+            observed["passed"] = (observed["exit_code"] == 0 and not observed["timed_out"]
+                and not observed["output_truncated"] and observed["stdout"] == case["expected_stdout"] and observed["stderr"] == "")
+            if observed["exit_code"] in (125, 126, 127):
+                raise RunnerError("container_start_failed")
+            if case.get("expect_error"):
+                observed["passed"] = (observed["exit_code"] != 0 and observed["stdout"] == "" and bool(observed["stderr"])
+                    and not observed["timed_out"] and not observed["output_truncated"])
+            reports.append(observed)
+        outcome = "passed" if all(item["passed"] for item in reports) else "test_failed"
+        if any(item["exit_code"] != 0 and not item["passed"] for item in reports): outcome = "runtime_error"
+        if any(item["timed_out"] for item in reports): outcome = "time_limit_exceeded"
+        if any(item["output_truncated"] for item in reports): outcome = "output_limit_exceeded"
+        return {"outcome": outcome, "compile": compiled, "tests": reports}

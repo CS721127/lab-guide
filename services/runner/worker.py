@@ -1,0 +1,59 @@
+"""运行方式：PYTHONPATH=services/api/src .venv/bin/python services/runner/worker.py"""
+import argparse
+import importlib.util
+import json
+import logging
+import time
+
+from labguide_api.container_runner import RunnerError, run_code
+from labguide_api.database import ROOT
+from labguide_api.run_store import claim_run, finalize_run, is_cancelled, run_inputs
+
+logger = logging.getLogger("labguide.worker")
+
+
+def verification_cases(exercise_id, version):
+    if (exercise_id, version) != ("c-file-001", "1.0.0"):
+        raise RunnerError("verification_suite_unavailable")
+    path = ROOT / "evals/graders/c_file_io_001.py"
+    spec = importlib.util.spec_from_file_location("labguide_private_grader", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.cases()
+
+
+def process_one():
+    run = claim_run()
+    if run is None:
+        return False
+    logger.info("run_claimed id=%s attempt=%s", run["id"], run["attempt"])
+    try:
+        code, exercise = run_inputs(run)
+        cases = exercise["public_tests"] if run["kind"] == "public" else verification_cases(run["exercise_id"], run["exercise_version"])
+        report = run_code(code, cases, cancelled=lambda: is_cancelled(run))
+        accepted = finalize_run(run, report["outcome"], report)
+        logger.info("run_finished id=%s accepted=%s outcome=%s", run["id"], accepted, report["outcome"])
+    except (RunnerError, ValueError) as error:
+        code = str(error) if isinstance(error, RunnerError) else "workspace_hash_mismatch"
+        finalize_run(run, "infrastructure_error", error_code=code)
+        logger.warning("run_unavailable id=%s code=%s", run["id"], code)
+    except Exception:
+        finalize_run(run, "infrastructure_error", error_code="worker_internal_error")
+        logger.error("worker_internal_error id=%s", run["id"])
+    return True
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="LabGuide 独立执行 worker")
+    parser.add_argument("--once", action="store_true")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO)
+    while True:
+        try:
+            processed = process_one()
+        except KeyboardInterrupt:
+            break
+        if args.once:
+            break
+        if not processed:
+            time.sleep(0.5)

@@ -1,0 +1,17 @@
+[
+  {
+    "title": "起始代码",
+    "path": "data/sample_courses/c_file_io_001/starter/main.c",
+    "sha256": "e36a790ab71364dd4458259ddeedb633cc97b1ab3938ed4b01e28557a089923f"
+  },
+  {
+    "title": "只统计换行符的示例",
+    "path": "evals/fixtures/c_file_io_001/bug_02_newlines_only.c",
+    "sha256": "adc9f8fe57bd3d63df76ccb3a1f4edc183c041e71c7bd0283408cc92bb14e53b"
+  },
+  {
+    "title": "固定缓冲区计数示例",
+    "path": "evals/fixtures/c_file_io_001/bug_04_buffer_chunks.c",
+    "sha256": "7ea5ba4570515b2be83047f28504b746d892d3ad9efb666808b95ba52c7a03dd"
+  }
+]

@@ -12,6 +12,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from labguide_api.database import DatabaseConfigurationError, check_database
 from labguide_api.errors import APIError, api_error_handler, database_error_handler, validation_error_handler
 from labguide_api.learning import router as learning_router
+from labguide_api.execution import router as execution_router
+from labguide_api.retrieval import router as retrieval_router
 
 
 logger = logging.getLogger(__name__)
@@ -27,6 +29,8 @@ app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.add_exception_handler(DatabaseConfigurationError, database_error_handler)
 app.add_exception_handler(SQLAlchemyError, database_error_handler)
 app.include_router(learning_router)
+app.include_router(execution_router)
+app.include_router(retrieval_router)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
 

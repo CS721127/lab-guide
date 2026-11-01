@@ -26,3 +26,15 @@ request_intents = sa.Table("request_intents", metadata,
     sa.Column("operation", sa.String(128), primary_key=True),
     sa.Column("key", sa.Uuid, primary_key=True),
     sa.Column("request_sha256", sa.String(64)), sa.Column("response_body", JSONB))
+
+execution_runs = sa.Table("execution_runs", metadata,
+    sa.Column("id", sa.Uuid, primary_key=True), sa.Column("session_id", sa.Uuid),
+    sa.Column("workspace_version_id", sa.Uuid), sa.Column("code_sha256", sa.String(64)),
+    sa.Column("exercise_id", sa.String(64)), sa.Column("exercise_version", sa.String(32)),
+    sa.Column("suite_version", sa.String(64)), sa.Column("kind", sa.String(16)),
+    sa.Column("status", sa.String(16)), sa.Column("outcome", sa.String(32)),
+    sa.Column("attempt", sa.Integer), sa.Column("attempt_id", sa.Uuid),
+    sa.Column("lease_expires_at", sa.DateTime(timezone=True)),
+    sa.Column("cancel_requested", sa.Boolean), sa.Column("result", JSONB),
+    sa.Column("error_code", sa.String(64)), sa.Column("created_at", sa.DateTime(timezone=True)),
+    sa.Column("started_at", sa.DateTime(timezone=True)), sa.Column("finished_at", sa.DateTime(timezone=True)))

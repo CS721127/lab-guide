@@ -1,0 +1,92 @@
+"""执行链使用真实数据库；所有记录属于随机测试身份。"""
+from uuid import uuid4
+
+from test_learning import learner, start, request, course
+
+
+def test_execution_retries_share_one_run_and_stale_source_is_rejected(learner):
+    session = start()
+    path = f"/sessions/{session['id']}/runs"
+    key = uuid4()
+    body = {"workspace_version_id": session["workspace"]["id"]}
+    first = request("POST", path, key=key, json=body)
+    assert first.status_code == 202, first.text
+    assert first.json()["status"] == "queued"
+    assert request("POST", path, key=key, json=body).json() == first.json()
+    assert request("GET", f"/runs/{first.json()['id']}").json()["code_sha256"] == session["workspace"]["code_sha256"]
+    assert request("PUT", f"/sessions/{session['id']}/workspace", json={
+        "code": "// new version", "expected_workspace_version_id": session["workspace"]["id"],
+    }).status_code == 201
+    stale = request("POST", path, json=body)
+    assert stale.status_code == 409
+    assert stale.json()["error"]["code"] == "workspace_conflict"
+
+
+def test_queue_cancellation_and_inaccessible_run(learner):
+    from labguide_api import learning
+    from labguide_api.main import app
+    session = start()
+    created = request("POST", f"/sessions/{session['id']}/runs", json={
+        "workspace_version_id": session["workspace"]["id"],
+    })
+    assert created.status_code == 202, created.text
+    run = created.json()
+    response = request("POST", f"/runs/{run['id']}/cancellation", json={})
+    assert response.status_code == 202
+    assert response.json()["status"] == "cancelled"
+    app.dependency_overrides[learning.local_owner] = lambda: uuid4()
+    assert request("GET", f"/runs/{run['id']}").status_code == 404
+
+
+def test_worker_attempt_expiry_fences_late_result_and_preserves_historical_binding(learner):
+    from sqlalchemy import text, update
+    from labguide_api.run_store import claim_run, finalize_run
+    from labguide_api.tables import execution_runs
+    session = start()
+    created = request("POST", f"/sessions/{session['id']}/runs", json={
+        "workspace_version_id": session["workspace"]["id"],
+    })
+    assert created.status_code == 202
+    first = claim_run()
+    assert str(first["id"]) == created.json()["id"]
+    assert claim_run() is None
+    _, admin = learner
+    with admin.begin() as connection:
+        connection.execute(update(execution_runs).where(execution_runs.c.id == first["id"]).values(
+            lease_expires_at=text("now() - INTERVAL '1 second'")))
+    assert finalize_run(first, "passed", {"message": "late"}) is False
+    second = claim_run()
+    assert second["attempt"] == 2
+    assert second["attempt_id"] != first["attempt_id"]
+    request("PUT", f"/sessions/{session['id']}/workspace", json={
+        "code": "// changed", "expected_workspace_version_id": session["workspace"]["id"],
+    })
+    assert finalize_run(second, "passed", {"passed": True}) is True
+    assert finalize_run(first, "test_failed") is False
+    final = request("GET", f"/runs/{first['id']}").json()
+    assert final["outcome"] == "passed" and final["is_current"] is False
+
+
+def test_verification_never_publishes_private_result_fields(learner):
+    from labguide_api.run_store import claim_run, finalize_run
+    session=start()
+    created=request('POST',f"/sessions/{session['id']}/verify",json={'workspace_version_id':session['workspace']['id']})
+    assert created.status_code==202
+    claimed=claim_run()
+    assert finalize_run(claimed,'test_failed',{'stdout':'private-sentinel','tests':[{'expected_stdout':'private-sentinel'}]})
+    response=request('GET',f"/runs/{claimed['id']}")
+    assert 'private-sentinel' not in response.text
+    assert set(response.json()['result']) == {'passed','summary'}
+
+
+def test_owner_limit_holds_across_concurrent_sessions(learner):
+    import asyncio
+    from httpx import ASGITransport,AsyncClient
+    from labguide_api.main import app
+    learning_sessions=[start() for _ in range(4)]
+    async def send():
+        async with AsyncClient(transport=ASGITransport(app=app),base_url='http://127.0.0.1') as client:
+            return await asyncio.gather(*[client.post(f"/sessions/{item['id']}/runs",
+                headers={'Idempotency-Key':str(uuid4())},json={'workspace_version_id':item['workspace']['id']}) for item in learning_sessions])
+    responses=asyncio.run(send())
+    assert sorted(item.status_code for item in responses)==[202,202,202,429]

@@ -1,0 +1,79 @@
+"""worker 的持久领取与结果提交；数据库时钟决定尝试是否仍有效。"""
+from uuid import uuid4
+from hashlib import sha256
+
+from sqlalchemy import and_, func, or_, select, text, update
+
+from labguide_api.database import app_engine
+from labguide_api.tables import execution_runs as runs, workspace_versions, exercise_versions
+
+
+def claim_run():
+    with app_engine().begin() as connection:
+        for _ in range(8):
+            row = connection.execute(select(runs).where(or_(
+                runs.c.status == "queued",
+                and_(runs.c.status == "running", runs.c.lease_expires_at < func.clock_timestamp()),
+            )).order_by(runs.c.created_at).with_for_update(skip_locked=True).limit(1)).mappings().one_or_none()
+            if row is None:
+                return None
+            if row["cancel_requested"] or row["attempt"] >= 2:
+                connection.execute(update(runs).where(runs.c.id == row["id"]).values(
+                    status="cancelled" if row["cancel_requested"] else "failed",
+                    outcome=None if row["cancel_requested"] else "infrastructure_error",
+                    error_code=None if row["cancel_requested"] else "worker_attempts_exhausted",
+                    finished_at=func.now()))
+                continue
+            claimed = connection.execute(update(runs).where(runs.c.id == row["id"]).values(
+                status="running", attempt=row["attempt"] + 1, attempt_id=uuid4(),
+                lease_expires_at=func.clock_timestamp() + text("INTERVAL '120 seconds'"),
+                started_at=func.now(),
+            ).returning(runs)).mappings().one()
+            return dict(claimed)
+        return None
+
+
+def run_inputs(run):
+    with app_engine().connect() as connection:
+        code = connection.execute(select(workspace_versions.c.code).where(
+            workspace_versions.c.id == run["workspace_version_id"],
+            workspace_versions.c.session_id == run["session_id"],
+        )).scalar_one()
+        snapshot = connection.execute(select(exercise_versions.c.snapshot).where(
+            exercise_versions.c.exercise_id == run["exercise_id"],
+            exercise_versions.c.version == run["exercise_version"],
+        )).scalar_one()
+        if sha256(code.encode("utf-8")).hexdigest() != run["code_sha256"]:
+            raise ValueError("workspace_hash_mismatch")
+        return code, snapshot
+
+
+def is_cancelled(run):
+    with app_engine().connect() as connection:
+        valid = connection.execute(select(runs.c.id).where(
+            runs.c.id == run["id"], runs.c.attempt_id == run["attempt_id"],
+            runs.c.status == "running", runs.c.lease_expires_at >= func.clock_timestamp(),
+            runs.c.cancel_requested.is_(False),
+        )).scalar_one_or_none()
+        return valid is None
+
+
+def finalize_run(run, outcome, result=None, error_code=None):
+    with app_engine().begin() as connection:
+        row = connection.execute(select(runs).where(
+            runs.c.id == run["id"], runs.c.attempt_id == run["attempt_id"],
+            runs.c.status == "running",
+        ).with_for_update()).mappings().one_or_none()
+        if row is None:
+            return False
+        cancelled = row["cancel_requested"]
+        if row["kind"] == "verification":
+            result = {"passed": outcome == "passed",
+                      "summary": "当前版本通过独立验收。" if outcome == "passed" else "当前版本未通过独立验收；请结合公开运行与课程资料继续检查。"}
+        accepted = connection.execute(update(runs).where(runs.c.id == row["id"],
+            runs.c.lease_expires_at >= func.clock_timestamp()).values(
+            status="cancelled" if cancelled else "failed" if outcome == "infrastructure_error" else "finished",
+            outcome=None if cancelled else outcome, result=None if cancelled else result,
+            error_code=None if cancelled else error_code, finished_at=func.now(), lease_expires_at=None,
+        ).returning(runs.c.id)).scalar_one_or_none()
+        return accepted is not None
