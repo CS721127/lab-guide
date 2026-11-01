@@ -14,6 +14,9 @@ from labguide_api.errors import APIError, api_error_handler, database_error_hand
 from labguide_api.learning import router as learning_router
 from labguide_api.execution import router as execution_router
 from labguide_api.retrieval import router as retrieval_router
+from labguide_api.agent_api import router as agent_router
+from labguide_api.runtime_api import router as runtime_router
+from labguide_api.history import router as history_router
 
 
 logger = logging.getLogger(__name__)
@@ -31,6 +34,9 @@ app.add_exception_handler(SQLAlchemyError, database_error_handler)
 app.include_router(learning_router)
 app.include_router(execution_router)
 app.include_router(retrieval_router)
+app.include_router(agent_router)
+app.include_router(runtime_router)
+app.include_router(history_router)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
 

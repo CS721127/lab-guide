@@ -15,7 +15,7 @@ from sqlalchemy.engine import Connection
 from labguide_api.contracts import CreateSession, Exercise, LearningSession, SaveWorkspace, Workspace
 from labguide_api.database import app_engine
 from labguide_api.errors import APIError
-from labguide_api.tables import exercise_versions, request_intents, sessions, workspace_versions
+from labguide_api.tables import exercise_versions, request_intents, sessions, workspace_versions,execution_runs
 
 
 router = APIRouter(tags=["learning"])
@@ -102,9 +102,14 @@ def session_view(connection: Connection, row) -> dict:
         workspace_versions.c.id == row["current_workspace_version_id"],
         workspace_versions.c.session_id == row["id"],
     )).mappings().one()
+    verification=connection.execute(select(execution_runs.c.status,execution_runs.c.outcome).where(
+        execution_runs.c.session_id==row['id'],execution_runs.c.workspace_version_id==row['current_workspace_version_id'],
+        execution_runs.c.kind=='verification').order_by(execution_runs.c.created_at.desc()).limit(1)).one_or_none()
+    status='not_verified' if verification is None else 'pending' if verification.status in ('queued','running') else \
+        'passed' if verification.outcome=='passed' else 'unavailable' if verification.outcome=='infrastructure_error' else 'failed'
     return {**{key: row[key] for key in (
         "id", "exercise_id", "exercise_version", "current_workspace_version_id", "created_at",
-    )}, "workspace": dict(workspace),
+    )}, "workspace": dict(workspace), "verification_status":status,
         "exercise": exercise_snapshot(connection, row["exercise_id"], row["exercise_version"])}
 
 

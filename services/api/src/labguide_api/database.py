@@ -19,6 +19,9 @@ def database_url(*, admin: bool = False) -> URL:
     host = os.environ.get("LABGUIDE_DB_HOST", values.get("LABGUIDE_DB_HOST") or "127.0.0.1")
     port = os.environ.get("LABGUIDE_DB_PORT", values.get("LABGUIDE_DB_PORT") or "55432")
     name = "db-admin-password" if admin else "db-app-password"
+    database = os.environ.get("LABGUIDE_DB_NAME", "labguide")
+    if database not in ("labguide", "labguide_test"):
+        raise DatabaseConfigurationError("Unsupported local database name")
     try:
         password = (ROOT / ".local" / name).read_text().strip()
         port_number = int(port)
@@ -29,7 +32,7 @@ def database_url(*, admin: bool = False) -> URL:
     return URL.create(
         "postgresql+psycopg",
         username="labguide_admin" if admin else "labguide_app",
-        password=password, host=host, port=port_number, database="labguide",
+        password=password, host=host, port=port_number, database=database,
     )
 
 
@@ -50,3 +53,9 @@ def check_database() -> None:
                               ("sessions", "id"), ("workspace_versions", "code"),
                               ("request_intents", "key")):
             connection.execute(text(f"SELECT {column} FROM public.{table} LIMIT 0"))
+
+
+def checkpoint_url(*, admin=False):
+    return database_url(admin=admin).set(drivername="postgresql").update_query_dict({
+        "options":"-csearch_path=agent_state,public -cstatement_timeout=5000", "connect_timeout":"3",
+    }).render_as_string(hide_password=False)

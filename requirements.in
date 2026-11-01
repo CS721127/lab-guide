@@ -9,3 +9,4 @@ psycopg[binary]
 python-dotenv
 PyYAML
 langgraph
+langgraph-checkpoint-postgres

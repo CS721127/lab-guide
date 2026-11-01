@@ -1,0 +1,96 @@
+"""Agent 回合接口：接受意图后入队，不在请求内等待模型。"""
+from typing import Literal
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, Query, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import Column, DateTime, String, Table, Text, Uuid, insert, select, text
+from sqlalchemy.dialects.postgresql import JSONB
+
+from labguide_api.database import app_engine
+from labguide_api.errors import APIError
+from labguide_api.learning import Owner, IntentKey, owned_session, perform_intent, intent_lock_id
+from labguide_api.model_budget import daily_limit,today_usage
+from labguide_api.nvidia import model_settings
+from labguide_api.tables import metadata,sessions
+
+router=APIRouter(tags=['agent'])
+turns=Table('agent_turns',metadata,
+    Column('id',Uuid,primary_key=True),Column('session_id',Uuid),Column('workspace_version_id',Uuid),
+    Column('message',Text),Column('hint_level',String(32)),Column('status',String(20)),
+    Column('attempt_id',Uuid),Column('lease_expires_at',DateTime(timezone=True)),Column('waiting_run_id',Uuid),
+    Column('result',JSONB),Column('trace',JSONB),Column('error_code',String(64)),
+    Column('created_at',DateTime(timezone=True)),Column('finished_at',DateTime(timezone=True)))
+
+
+class RequestHint(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    workspace_version_id:UUID
+    message:str=Field(min_length=1,max_length=2000)
+    hint_level:Literal['conceptual','location','guided_next_step']='conceptual'
+
+
+def turn_view(row,current_id):
+    return jsonable_encoder({key:row[key] for key in ('id','session_id','workspace_version_id','message',
+        'hint_level','status','result','trace','error_code','created_at','finished_at')} |
+        {'is_current':row['workspace_version_id']==current_id})
+
+
+def owned_turn(connection,identifier,owner):
+    row=connection.execute(select(turns).join(sessions,turns.c.session_id==sessions.c.id).where(
+        turns.c.id==identifier,sessions.c.owner_id==owner)).mappings().one_or_none()
+    if row is None: raise APIError(404,'turn_not_found','Hint turn was not found.')
+    return row
+
+
+@router.get('/model/status')
+def model_status(response:Response,owner:Owner):
+    response.headers['Cache-Control']='no-store'
+    config=model_settings()
+    with app_engine().connect() as connection:
+        return {'provider':'NVIDIA','configured':bool(config['api_key']),'model':config['model'],
+                'daily_used':today_usage(connection),'daily_limit':daily_limit(),'paid_fallback':False}
+
+
+@router.post('/sessions/{session_id}/agent-turns',status_code=202)
+def request_hint(session_id:UUID,body:RequestHint,key:IntentKey,owner:Owner):
+    with app_engine().connect() as connection: owned_session(connection,session_id,owner)
+    def create(connection):
+        connection.execute(text('SELECT pg_advisory_xact_lock(:key)'),
+            {'key':intent_lock_id(owner,'hint-limit',UUID(int=0))})
+        session=owned_session(connection,session_id,owner,lock=True)
+        if session['current_workspace_version_id']!=body.workspace_version_id:
+            raise APIError(409,'workspace_conflict','Use the current saved code version.')
+        if not model_settings()['api_key']:
+            raise APIError(503,'model_not_configured','Configure the NVIDIA key locally.')
+        active=connection.execute(select(turns.c.id).where(turns.c.session_id==session_id,
+            turns.c.status.in_(('queued','running','waiting_tool')))).first()
+        if active: raise APIError(409,'hint_in_progress','Wait for the current hint.')
+        if today_usage(connection)>=daily_limit():
+            raise APIError(429,'model_budget_exhausted','Daily model request limit reached.')
+        row=connection.execute(insert(turns).values(id=uuid4(),session_id=session_id,
+            **body.model_dump()).returning(turns)).mappings().one()
+        return turn_view(row,body.workspace_version_id)
+    result=perform_intent(owner,f'/sessions/{session_id}/agent-turns',key,body.model_dump(mode='json'),create)
+    return JSONResponse(status_code=202,content=result,headers={'Cache-Control':'no-store'})
+
+
+@router.get('/agent-turns/{turn_id}')
+def get_turn(turn_id:UUID,response:Response,owner:Owner):
+    response.headers['Cache-Control']='no-store'
+    with app_engine().connect() as connection:
+        row=owned_turn(connection,turn_id,owner)
+        session=owned_session(connection,row['session_id'],owner)
+        return turn_view(row,session['current_workspace_version_id'])
+
+
+@router.get('/sessions/{session_id}/hints')
+def list_hints(session_id:UUID,response:Response,owner:Owner,limit:int=Query(20,ge=1,le=100)):
+    response.headers['Cache-Control']='no-store'
+    with app_engine().connect() as connection:
+        session=owned_session(connection,session_id,owner)
+        rows=connection.execute(select(turns).where(turns.c.session_id==session_id)
+            .order_by(turns.c.created_at.desc(),turns.c.id.desc()).limit(limit)).mappings().all()
+        return {'items':[turn_view(row,session['current_workspace_version_id']) for row in rows]}

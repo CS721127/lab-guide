@@ -64,3 +64,4 @@ class LearningSession(BaseModel):
     created_at: datetime
     exercise: Exercise
     workspace: Workspace
+    verification_status: Literal['not_verified','pending','passed','failed','unavailable']='not_verified'

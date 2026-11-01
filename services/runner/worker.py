@@ -8,6 +8,7 @@ import time
 from labguide_api.container_runner import RunnerError, run_code
 from labguide_api.database import ROOT
 from labguide_api.run_store import claim_run, finalize_run, is_cancelled, run_inputs
+from labguide_api.agent_worker import process_agent_one
 
 logger = logging.getLogger("labguide.worker")
 
@@ -48,11 +49,22 @@ if __name__ == "__main__":
     parser.add_argument("--once", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
+    backoff = 0.5
     while True:
         try:
             processed = process_one()
+            agent_processed = process_agent_one()
+            processed = processed or agent_processed
+            backoff = 0.5
         except KeyboardInterrupt:
             break
+        except Exception:
+            logger.warning("worker_dependency_unavailable retry_in_seconds=%s", backoff)
+            if args.once:
+                raise SystemExit(1)
+            time.sleep(backoff)
+            backoff = min(backoff * 2, 10)
+            continue
         if args.once:
             break
         if not processed:
