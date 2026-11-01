@@ -66,19 +66,22 @@ def capture(command, container, seconds):
     finally:
         selector.close()
         if timed_out or truncated:
-            docker("rm", "-f", container)
-            # 输出已满时不再读取管道；同时结束本次 Docker 客户端，避免其刷新剩余
-            # 输出时阻塞。容器由上面的独立删除操作结束，不能只杀客户端。
-            if process.poll() is None:
-                process.kill()
+            try:
+                docker("rm", "-f", container)
+            except RunnerError:
+                pass
+            finally:
+                if process.poll() is None:
+                    process.kill()
         try:
             exit_code = process.wait(timeout=5)
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
             raise RunnerError("container_client_timeout") from None
-        process.stdout.close()
-        process.stderr.close()
+        finally:
+            process.stdout.close()
+            process.stderr.close()
     return {**{key: bytes(value).decode("utf-8", errors="replace") for key,value in buffers.items()},
             "exit_code": exit_code, "duration_ms": round((time.monotonic()-started)*1000),
             "timed_out": timed_out, "output_truncated": truncated}
@@ -86,7 +89,12 @@ def capture(command, container, seconds):
 
 def remove(container):
     # Only names generated in this function, never names from model or user input.
-    subprocess.run(["docker", "rm", "-f", container], capture_output=True, timeout=15)
+    try:
+        result = subprocess.run(["docker", "rm", "-f", container], capture_output=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        raise RunnerError("container_cleanup_failed") from None
+    if result.returncode and b"No such container" not in result.stderr:
+        raise RunnerError("container_cleanup_failed")
 
 
 def reviewed_hashes():
@@ -103,13 +111,21 @@ def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True):
         source.write_bytes(code.encode("utf-8"))
         compiler = "labguide-compile-" + uuid4().hex
         try:
-            docker("create", *options(compiler), IMAGE, "sleep", "60")
+            docker("create", "--pull", "never", *options(compiler), IMAGE, "sleep", "60")
             docker("start", compiler)
             docker("exec", "-i", compiler, "tee", "/tmp/main.c", stdin=source.read_bytes())
-            compiled = capture(["docker", "exec", compiler, "gcc", "-std=c17", "-Wall", "-Wextra", "-Werror",
-                                "/tmp/main.c", "-o", "/tmp/program"], compiler, 20)
+            compiled = capture(["docker", "exec", compiler, "sh", "-c",
+                "gcc -std=c17 -Wall -Wextra -Werror /tmp/main.c -o /tmp/program; result=$?; printf '%s' \"$result\" > /tmp/compiler-exit; exit 0"], compiler, 20)
             if compiled["timed_out"]:
                 return {"outcome": "time_limit_exceeded", "compile": compiled, "tests": []}
+            if compiled["output_truncated"]:
+                return {"outcome": "output_limit_exceeded", "compile": compiled, "tests": []}
+            if compiled["exit_code"]:
+                raise RunnerError("compiler_transport_failed")
+            try:
+                compiled["exit_code"] = int(docker("exec", compiler, "cat", "/tmp/compiler-exit"))
+            except ValueError:
+                raise RunnerError("compiler_transport_failed") from None
             if compiled["exit_code"]:
                 return {"outcome": "compile_error", "compile": compiled, "tests": []}
             (root / "program").write_bytes(docker("exec", compiler, "cat", "/tmp/program"))
@@ -126,11 +142,12 @@ def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True):
             container = "labguide-case-" + uuid4().hex
             try:
                 arguments = [] if case.get("args_mode") == "none" else ["/input/missing.txt" if case.get("args_mode") == "missing" else "/input/input.txt"]
-                command = ["docker", "run", *options(container),
+                command = ["create", "--pull", "never", *options(container),
                     "--mount", f"type=bind,source={root / 'program'},target=/app/main,readonly",
                     "--mount", f"type=bind,source={root / 'input.txt'},target=/input/input.txt,readonly",
                     IMAGE, "timeout", "--signal=KILL", "4", "/app/main", *arguments]
-                observed = capture(command, container, 3)
+                docker(*command)
+                observed = capture(["docker", "start", "-a", container], container, 3)
             finally:
                 remove(container)
             observed.update(name=case["name"], expected_stdout=case["expected_stdout"])

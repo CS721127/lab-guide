@@ -68,8 +68,9 @@ def finalize_run(run, outcome, result=None, error_code=None):
             return False
         cancelled = row["cancel_requested"]
         if row["kind"] == "verification":
-            result = {"passed": outcome == "passed",
-                      "summary": "当前版本通过独立验收。" if outcome == "passed" else "当前版本未通过独立验收；请结合公开运行与课程资料继续检查。"}
+            result = {"passed": None if outcome == "infrastructure_error" else outcome == "passed",
+                      "summary": "执行服务不可用，本次未得出验收结论。" if outcome == "infrastructure_error" else
+                      "当前版本通过独立验收。" if outcome == "passed" else "当前版本未通过独立验收；请结合公开运行与课程资料继续检查。"}
         accepted = connection.execute(update(runs).where(runs.c.id == row["id"],
             runs.c.lease_expires_at >= func.clock_timestamp()).values(
             status="cancelled" if cancelled else "failed" if outcome == "infrastructure_error" else "finished",

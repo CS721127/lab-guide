@@ -29,8 +29,10 @@ def run_view(row, current_id):
         "error_code", "created_at", "started_at", "finished_at",
     )} | {"is_current": row["workspace_version_id"] == current_id})
     if row["kind"] == "verification" and row["result"] is not None:
-        result["result"] = {"passed": row["outcome"] == "passed",
-            "summary": "当前版本通过独立验收。" if row["outcome"] == "passed" else "当前版本未通过独立验收。"}
+        infrastructure = row["outcome"] == "infrastructure_error"
+        result["result"] = {"passed": None if infrastructure else row["outcome"] == "passed",
+            "summary": "执行服务不可用，本次未得出验收结论。" if infrastructure else
+            "当前版本通过独立验收。" if row["outcome"] == "passed" else "当前版本未通过独立验收。"}
     return result
 
 
