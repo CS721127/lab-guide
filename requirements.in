@@ -8,3 +8,4 @@ alembic
 psycopg[binary]
 python-dotenv
 PyYAML
+langgraph
