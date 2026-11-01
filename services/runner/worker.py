@@ -9,11 +9,21 @@ from labguide_api.container_runner import RunnerError, run_code
 from labguide_api.database import ROOT
 from labguide_api.run_store import claim_run, finalize_run, is_cancelled, run_inputs
 from labguide_api.agent_worker import process_agent_one
+from labguide_api.run_store import source_is_approved
+from labguide_api.package_worker import process_package_one
 
 logger = logging.getLogger("labguide.worker")
 
 
 def verification_cases(exercise_id, version):
+    from labguide_api.teacher import packages
+    from labguide_api.database import app_engine
+    from sqlalchemy import select
+    with app_engine().connect() as connection:
+        custom=connection.execute(select(packages.c.private_cases).where(packages.c.status=='published',
+            packages.c.public_snapshot['exercise_id'].astext==exercise_id,
+            packages.c.public_snapshot['version'].astext==version).limit(1)).scalar_one_or_none()
+        if custom is not None: return custom
     if (exercise_id, version) != ("c-file-001", "1.0.0"):
         raise RunnerError("verification_suite_unavailable")
     path = ROOT / "evals/graders/c_file_io_001.py"
@@ -31,7 +41,7 @@ def process_one():
     try:
         code, exercise = run_inputs(run)
         cases = exercise["public_tests"] if run["kind"] == "public" else verification_cases(run["exercise_id"], run["exercise_version"])
-        report = run_code(code, cases, cancelled=lambda: is_cancelled(run))
+        report = run_code(code, cases, cancelled=lambda: is_cancelled(run),reviewed_only=not source_is_approved(run))
         accepted = finalize_run(run, report["outcome"], report)
         logger.info("run_finished id=%s accepted=%s outcome=%s", run["id"], accepted, report["outcome"])
     except (RunnerError, ValueError) as error:
@@ -54,7 +64,8 @@ if __name__ == "__main__":
         try:
             processed = process_one()
             agent_processed = process_agent_one()
-            processed = processed or agent_processed
+            package_processed = process_package_one()
+            processed = processed or agent_processed or package_processed
             backoff = 0.5
         except KeyboardInterrupt:
             break

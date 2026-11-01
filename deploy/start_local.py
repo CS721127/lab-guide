@@ -6,6 +6,7 @@ import shutil
 import socket
 import subprocess
 import time
+import json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,18 +37,24 @@ def main() -> None:
         ([docker, "compose", "up", "-d", "--wait", "db"], "启动本项目数据库（保留数据卷）"),
         ([str(ROOT / ".venv/bin/alembic"), "upgrade", "head"], "应用尚未执行的数据库迁移"),
         ([str(python), "deploy/import_sample_course.py"], "确认示例课程版本已导入"),
+        ([str(python), "deploy/prepare_agent_checkpoints.py"], "准备持久 Agent 检查点"),
     ]
     for command, explanation in commands:
         print(explanation, flush=True)
         subprocess.run(command, cwd=ROOT, env=env, check=True)
 
+    image=json.loads((ROOT/'deploy/runner-image.json').read_text())['image']
+    if subprocess.run([docker,'image','inspect',image],capture_output=True).returncode:
+        subprocess.run([docker,'pull',image],check=True)
+
     children: list[subprocess.Popen] = []
     try:
         children.append(subprocess.Popen([
             str(python), "-m", "uvicorn", "labguide_api.main:app",
-            "--app-dir", "services/api/src", "--host", "127.0.0.1", "--port", "8000",
+            "--app-dir", "services/api/src", "--host", "127.0.0.1", "--port", "8000", "--no-access-log",
         ], cwd=ROOT, env=env))
         children.append(subprocess.Popen([npm, "run", "dev"], cwd=ROOT / "apps/web", env=env))
+        children.append(subprocess.Popen([str(python),'services/runner/worker.py'],cwd=ROOT,env=env))
         print("\n本地地址：http://127.0.0.1:5180/\n按 Ctrl+C 结束页面/API 服务；数据库和已保存代码会保留。", flush=True)
         while all(child.poll() is None for child in children):
             time.sleep(0.25)

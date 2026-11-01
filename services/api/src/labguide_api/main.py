@@ -17,6 +17,9 @@ from labguide_api.retrieval import router as retrieval_router
 from labguide_api.agent_api import router as agent_router
 from labguide_api.runtime_api import router as runtime_router
 from labguide_api.history import router as history_router
+from labguide_api.auth import router as auth_router
+from labguide_api.teacher import router as teacher_router
+from labguide_api.catalog import router as catalog_router
 
 
 logger = logging.getLogger(__name__)
@@ -37,6 +40,9 @@ app.include_router(retrieval_router)
 app.include_router(agent_router)
 app.include_router(runtime_router)
 app.include_router(history_router)
+app.include_router(auth_router)
+app.include_router(teacher_router)
+app.include_router(catalog_router)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
 

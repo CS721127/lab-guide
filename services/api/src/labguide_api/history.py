@@ -1,5 +1,5 @@
 """学习历史保存可检查事件；纠正通过新事件追加，不修改过去记录。"""
-from uuid import UUID,uuid4
+from uuid import UUID,uuid4,uuid5,NAMESPACE_URL
 
 from fastapi import APIRouter,Query,Response
 from fastapi.encoders import jsonable_encoder
@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel,ConfigDict,Field
 from sqlalchemy import Column,DateTime,String,Table,Uuid,func,insert,select,tuple_
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from labguide_api.database import app_engine
 from labguide_api.errors import APIError
@@ -17,6 +18,12 @@ router=APIRouter(tags=['history'])
 events=Table('learning_events',metadata,Column('id',Uuid,primary_key=True),Column('owner_id',Uuid),
     Column('session_id',Uuid),Column('workspace_version_id',Uuid),Column('kind',String(32)),
     Column('payload',JSONB),Column('correction_of',Uuid),Column('created_at',DateTime(timezone=True)))
+
+
+def record_observation(connection,session_id,workspace_id,kind,payload,identity):
+    owner=connection.execute(select(sessions.c.owner_id).where(sessions.c.id==session_id)).scalar_one()
+    connection.execute(pg_insert(events).values(id=uuid5(NAMESPACE_URL,'labguide-observation:'+identity),
+        owner_id=owner,session_id=session_id,workspace_version_id=workspace_id,kind=kind,payload=payload).on_conflict_do_nothing())
 
 
 class Feedback(BaseModel):

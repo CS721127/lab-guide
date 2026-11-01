@@ -29,12 +29,14 @@ class SaveWorkspace(BaseModel):
 
 
 class Material(BaseModel):
+    model_config = ConfigDict(extra='forbid')
     id: str
     version: str
     content: str
 
 
 class Exercise(BaseModel):
+    model_config = ConfigDict(extra='forbid')
     exercise_id: str
     version: str
     title: str

@@ -33,10 +33,13 @@ export class RequestError extends Error {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, { ...init, cache: 'no-store' });
+  const headers = new Headers(init?.headers);
+  try { const token=sessionStorage.getItem('labguide.auth-token'); if(token) headers.set('Authorization',`Bearer ${token}`); } catch { /* 单人模式可继续使用。 */ }
+  const response = await fetch(`/api${path}`, { ...init, headers, cache: 'no-store' });
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new RequestError(body?.error?.code ?? 'service_unavailable', response.status);
   }
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }

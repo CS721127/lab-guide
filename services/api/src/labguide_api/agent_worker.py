@@ -56,7 +56,12 @@ def process_agent_one():
             except Exception:
                 values={'status':'failed','error_code':'agent_internal_error','finished_at':func.now(),'lease_expires_at':None}
             with app_engine().begin() as connection:
-                connection.execute(update(turns).where(turns.c.id==identifier,turns.c.attempt_id==attempt,
-                    turns.c.lease_expires_at>=func.clock_timestamp()).values(**values))
+                accepted=connection.execute(update(turns).where(turns.c.id==identifier,turns.c.attempt_id==attempt,
+                    turns.c.lease_expires_at>=func.clock_timestamp()).values(**values)).rowcount
+                if accepted and values['status']=='finished':
+                    from labguide_api.history import record_observation
+                    record_observation(connection,row['session_id'],row['workspace_version_id'],'hint_delivered',
+                        {'hint_id':str(identifier),'hint_level':row['hint_level'],
+                         'hypothesis':(values.get('result') or {}).get('hypothesis',True)},'hint:'+str(identifier))
             return True
     return False

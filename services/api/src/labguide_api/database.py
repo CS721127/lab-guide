@@ -51,7 +51,9 @@ def check_database() -> None:
         # Fixed identifiers only. Check business tables without reading learner data.
         for table, column in (("courses", "id"), ("exercise_versions", "snapshot"),
                               ("sessions", "id"), ("workspace_versions", "code"),
-                              ("request_intents", "key")):
+                              ("request_intents", "key"),("execution_runs","id"),("agent_turns","id"),
+                              ("model_requests","id"),("learning_events","id"),("users","id"),
+                              ("course_packages","id"),("package_checks","id")):
             connection.execute(text(f"SELECT {column} FROM public.{table} LIMIT 0"))
 
 

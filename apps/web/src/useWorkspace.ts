@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, RequestError } from './api';
 import type { Exercise, LearningSession, Workspace } from './api';
 
-const exercisePath = '/exercises/c-file-001/versions/1.0.0';
+const selection = new URLSearchParams(window.location.search);
+const selectedId = selection.get('exercise') || 'c-file-001';
+const selectedVersion = selection.get('version') || '1.0.0';
+const exercisePath = `/exercises/${encodeURIComponent(selectedId)}/versions/${encodeURIComponent(selectedVersion)}`;
 const storageKey = 'labguide.pending-intent.v1';
 const draftKey = 'labguide.tab-draft.v1';
 type Intent = { key: string; path: string; method: 'POST' | 'PUT'; body: Record<string, unknown> };
@@ -30,6 +33,7 @@ function rememberSession(id: string) {
 function currentSessionId() {
   const fromURL = new URLSearchParams(window.location.search).get('session');
   if (fromURL) return fromURL;
+  if (selection.has('exercise')) return null;
   try { return localStorage.getItem('labguide.latest-session'); } catch { return null; }
 }
 
@@ -149,7 +153,7 @@ export function useWorkspace() {
 
   function start() {
     void submit(pending ?? { key: crypto.randomUUID(), path: '/sessions', method: 'POST',
-      body: { exercise_id: 'c-file-001', exercise_version: '1.0.0' } });
+      body: { exercise_id: exercise?.exercise_id ?? selectedId, exercise_version: exercise?.version ?? selectedVersion } });
   }
 
   function save() {

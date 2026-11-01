@@ -58,6 +58,14 @@ def is_cancelled(run):
         return valid is None
 
 
+def source_is_approved(run):
+    from labguide_api.teacher import approvals
+    with app_engine().connect() as connection:
+        return connection.execute(select(approvals.c.code_sha256).where(
+            approvals.c.code_sha256==run['code_sha256'],approvals.c.exercise_id==run['exercise_id'],
+            approvals.c.exercise_version==run['exercise_version'])).first() is not None
+
+
 def finalize_run(run, outcome, result=None, error_code=None):
     with app_engine().begin() as connection:
         row = connection.execute(select(runs).where(
@@ -77,4 +85,9 @@ def finalize_run(run, outcome, result=None, error_code=None):
             outcome=None if cancelled else outcome, result=None if cancelled else result,
             error_code=None if cancelled else error_code, finished_at=func.now(), lease_expires_at=None,
         ).returning(runs.c.id)).scalar_one_or_none()
+        if accepted:
+            from labguide_api.history import record_observation
+            record_observation(connection,row['session_id'],row['workspace_version_id'],'execution_observed',
+                {'run_id':str(row['id']),'kind':row['kind'],'outcome':None if cancelled else outcome,
+                 'cancelled':cancelled,'code_sha256':row['code_sha256']},'run:'+str(row['id']))
         return accepted is not None

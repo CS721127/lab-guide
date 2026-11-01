@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 metadata = sa.MetaData()
 courses = sa.Table("courses", metadata,
-    sa.Column("id", sa.String(64), primary_key=True), sa.Column("title", sa.Text))
+    sa.Column("id", sa.String(64), primary_key=True), sa.Column("title", sa.Text), sa.Column("owner_id", sa.Uuid))
 exercise_versions = sa.Table("exercise_versions", metadata,
     sa.Column("exercise_id", sa.String(64), primary_key=True),
     sa.Column("version", sa.String(32), primary_key=True),

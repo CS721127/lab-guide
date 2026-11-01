@@ -1,0 +1,71 @@
+import { useEffect, useRef, useState } from 'react';
+import { api, RequestError } from './api';
+import type { Capabilities, ExecutionRun, Hint, ModelStatus } from './runtime-types';
+
+type Pending = { path: string; body: object; key: string };
+
+export function useLearningActions(sessionId: string | undefined) {
+  const [runs, setRuns] = useState<ExecutionRun[]>([]);
+  const [hints, setHints] = useState<Hint[]>([]);
+  const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
+  const [model, setModel] = useState<ModelStatus | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const pending = useRef<Pending | null>(null);
+  const inFlight = useRef(false);
+  const activeSession = useRef(sessionId);
+  activeSession.current = sessionId;
+
+  async function refresh() {
+    const [capabilities, model] = await Promise.all([
+      api<Capabilities>(`/runtime/capabilities${sessionId ? `?session_id=${sessionId}` : ''}`), api<ModelStatus>('/model/status'),
+    ]);
+    if (activeSession.current !== sessionId) return;
+    setCapabilities(capabilities); setModel(model);
+    if (sessionId) {
+      const [runs, hints] = await Promise.all([
+        api<{ items: ExecutionRun[] }>(`/sessions/${sessionId}/runs`),
+        api<{ items: Hint[] }>(`/sessions/${sessionId}/hints`),
+      ]);
+      if (activeSession.current !== sessionId) return;
+      setRuns(runs.items); setHints(hints.items);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    setRuns([]); setHints([]); pending.current = null;
+    const poll = async () => {
+      if (cancelled) return;
+      try { await refresh(); }
+      catch { if (!cancelled) setError('暂时无法刷新运行或提示记录，已有内容仍保留。'); }
+      if (!cancelled) timer = setTimeout(() => void poll(), 2000);
+    };
+    void poll();
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [sessionId]);
+
+  async function submit(path: string, body: object) {
+    if (inFlight.current) return;
+    const intent = pending.current ?? { path, body, key: crypto.randomUUID() };
+    pending.current = intent; inFlight.current = true; setBusy(true); setError('');
+    try {
+      await api(intent.path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': intent.key },
+        body: JSON.stringify(intent.body) });
+      pending.current = null;
+      await refresh();
+    } catch (error) {
+      const code = error instanceof RequestError ? error.code : '';
+      const messages: Record<string, string> = {
+        workspace_conflict: '代码已更新，请保存并刷新当前版本。', hint_in_progress: '上一个提示仍在处理，请稍候。',
+        model_budget_exhausted: '今日模型请求上限已到，代码运行仍可使用。', execution_limit: '排队任务已达上限，请等待。',
+        model_not_configured: '请在本地配置 NVIDIA 密钥。', request_in_progress: '同一次请求正在处理，可以稍后重试。',
+      };
+      setError(messages[code] ?? '尚未确认请求结果。再次点击会重试同一次操作。');
+      if (error instanceof RequestError && [401, 403, 404, 409, 422, 429].includes(error.status) && code !== 'request_in_progress') pending.current = null;
+    } finally { setBusy(false); inFlight.current = false; }
+  }
+
+  return { runs, hints, capabilities, model, error, busy, hasPending: pending.current !== null, submit };
+}

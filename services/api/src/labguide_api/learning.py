@@ -5,7 +5,7 @@ import json
 from typing import Annotated, Callable
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
-from fastapi import APIRouter, Depends, Header, Response
+from fastapi import APIRouter, Depends, Header, Response,Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import insert, select, text, update
@@ -16,15 +16,14 @@ from labguide_api.contracts import CreateSession, Exercise, LearningSession, Sav
 from labguide_api.database import app_engine
 from labguide_api.errors import APIError
 from labguide_api.tables import exercise_versions, request_intents, sessions, workspace_versions,execution_runs
+from labguide_api.auth import LOCAL_OWNER_ID,current_principal
 
 
 router = APIRouter(tags=["learning"])
-LOCAL_OWNER_ID = uuid5(NAMESPACE_URL, "labguide:local-development-owner")
 
 
-def local_owner() -> UUID:
-    """One server-selected identity, not authentication. Bind this development API to loopback."""
-    return LOCAL_OWNER_ID
+def local_owner(request:Request) -> UUID:
+    return current_principal(request)['id']
 
 
 Owner = Annotated[UUID, Depends(local_owner)]
