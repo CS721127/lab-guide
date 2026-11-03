@@ -20,8 +20,12 @@ export default function AccountPanel() {
     finally{setBusy(false);}
   }
   return <details className="account-panel"><summary>{user?.username ?? '登录本地账户'}{user?.role==='teacher'?' · 教师':''}</summary>
-    {user?.authenticated?<><p>当前记录只属于这个账户。</p><button onClick={async()=>{
-      await api('/auth/logout',{method:'POST'});sessionStorage.removeItem('labguide.auth-token');localStorage.removeItem('labguide.latest-session');window.location.href='/';
+    {user?.authenticated?<><p>当前记录只属于这个账户。</p><button disabled={busy} onClick={async()=>{
+      setBusy(true);setError('');
+      try { await api('/auth/logout',{method:'POST'}); }
+      catch(error){if(!(error instanceof RequestError && error.status===401)){setError('暂时无法确认退出，请稍后重试。');setBusy(false);return;}}
+      for(const key of Object.keys(sessionStorage))if(key.startsWith('labguide.'))sessionStorage.removeItem(key);
+      localStorage.removeItem('labguide.latest-session');window.location.href='/';
     }}>退出账户</button></>:<><p>单人体验可以直接开始；使用不同账户可分开保存各自的学习记录。</p>
       <label htmlFor="account-name">账户名称</label><input id="account-name" autoComplete="username" value={username} onChange={event=>setUsername(event.target.value)} />
       <label htmlFor="account-password">密码</label><input id="account-password" type="password" autoComplete="current-password" value={password} onChange={event=>setPassword(event.target.value)} />

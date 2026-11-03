@@ -3,6 +3,10 @@ import { api, RequestError } from './api';
 import type { Capabilities, ExecutionRun, Hint, ModelStatus } from './runtime-types';
 
 type Pending = { path: string; body: object; key: string };
+function readPending(sessionId?: string): Pending | null {
+  try { return sessionId ? JSON.parse(sessionStorage.getItem(`labguide.runtime-pending.v1:${sessionId}`) ?? 'null') : null; }
+  catch { return null; }
+}
 
 export function useLearningActions(sessionId: string | undefined) {
   const [runs, setRuns] = useState<ExecutionRun[]>([]);
@@ -35,7 +39,7 @@ export function useLearningActions(sessionId: string | undefined) {
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
-    setRuns([]); setHints([]); pending.current = null;
+    setRuns([]); setHints([]); pending.current = readPending(sessionId);
     const poll = async () => {
       if (cancelled) return;
       try { await refresh(); }
@@ -49,11 +53,14 @@ export function useLearningActions(sessionId: string | undefined) {
   async function submit(path: string, body: object) {
     if (inFlight.current) return;
     const intent = pending.current ?? { path, body, key: crypto.randomUUID() };
+    if (!intent.path || !sessionId) return;
     pending.current = intent; inFlight.current = true; setBusy(true); setError('');
+    try { sessionStorage.setItem(`labguide.runtime-pending.v1:${sessionId}`,JSON.stringify(intent)); } catch { /* 服务端仍提供重复请求保护。 */ }
     try {
       await api(intent.path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': intent.key },
         body: JSON.stringify(intent.body) });
       pending.current = null;
+      try { sessionStorage.removeItem(`labguide.runtime-pending.v1:${sessionId}`); } catch { /* 不阻止已确认结果。 */ }
       await refresh();
     } catch (error) {
       const code = error instanceof RequestError ? error.code : '';
@@ -63,7 +70,10 @@ export function useLearningActions(sessionId: string | undefined) {
         model_not_configured: '请在本地配置 NVIDIA 密钥。', request_in_progress: '同一次请求正在处理，可以稍后重试。',
       };
       setError(messages[code] ?? '尚未确认请求结果。再次点击会重试同一次操作。');
-      if (error instanceof RequestError && [401, 403, 404, 409, 422, 429].includes(error.status) && code !== 'request_in_progress') pending.current = null;
+      if (error instanceof RequestError && [401, 403, 404, 409, 422, 429].includes(error.status) && code !== 'request_in_progress') {
+        pending.current = null;
+        try { sessionStorage.removeItem(`labguide.runtime-pending.v1:${sessionId}`); } catch { /* 不阻止错误反馈。 */ }
+      }
     } finally { setBusy(false); inFlight.current = false; }
   }
 

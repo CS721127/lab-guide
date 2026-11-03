@@ -9,5 +9,5 @@ export interface Hint {
   hint_level: string; trace: { action: string; name?: string; model?: string; duration_ms?: number }[];
   result: { message: string; hypothesis: boolean; sources: { id: string; source_id: string; version: string; section: string; content: string }[] } | null;
 }
-export interface Capabilities { notice: string; current_code_approved: boolean; reviewed_samples: { title: string; sha256: string; code: string }[] }
+export interface Capabilities { notice: string; current_code_approved: boolean; workspace_version_id: string | null; verification_passed: boolean; reviewed_samples: { title: string; sha256: string; code: string }[] }
 export interface ModelStatus { configured: boolean; model: string; daily_used: number; daily_limit: number }

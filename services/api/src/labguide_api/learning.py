@@ -104,7 +104,10 @@ def session_view(connection: Connection, row) -> dict:
     verification=connection.execute(select(execution_runs.c.status,execution_runs.c.outcome).where(
         execution_runs.c.session_id==row['id'],execution_runs.c.workspace_version_id==row['current_workspace_version_id'],
         execution_runs.c.kind=='verification').order_by(execution_runs.c.created_at.desc()).limit(1)).one_or_none()
-    status='not_verified' if verification is None else 'pending' if verification.status in ('queued','running') else \
+    verified=connection.execute(select(execution_runs.c.id).where(execution_runs.c.session_id==row['id'],
+        execution_runs.c.workspace_version_id==row['current_workspace_version_id'],execution_runs.c.kind=='verification',
+        execution_runs.c.status=='finished',execution_runs.c.outcome=='passed').limit(1)).first()
+    status='passed' if verified else 'not_verified' if verification is None else 'pending' if verification.status in ('queued','running') else \
         'passed' if verification.outcome=='passed' else 'unavailable' if verification.outcome=='infrastructure_error' else 'failed'
     return {**{key: row[key] for key in (
         "id", "exercise_id", "exercise_version", "current_workspace_version_id", "created_at",

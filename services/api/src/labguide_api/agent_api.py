@@ -51,7 +51,7 @@ def model_status(response:Response,owner:Owner):
     config=model_settings()
     with app_engine().connect() as connection:
         return {'provider':'NVIDIA','configured':bool(config['api_key']),'model':config['model'],
-                'daily_used':today_usage(connection),'daily_limit':daily_limit(),'paid_fallback':False}
+                'daily_used':today_usage(connection),'daily_limit':daily_limit(),'paid_fallback':False,'free_only':True}
 
 
 @router.post('/sessions/{session_id}/agent-turns',status_code=202)

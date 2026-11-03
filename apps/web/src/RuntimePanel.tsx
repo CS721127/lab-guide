@@ -7,9 +7,13 @@ const labels: Record<string, string> = {
   queued: '排队中', running: '执行中', waiting_tool: '等待运行证据', finished: '已完成', failed: '服务未完成', cancelled: '已取消',
   passed: '检查通过', compile_error: '编译错误', runtime_error: '程序运行错误', test_failed: '有用例未通过',
   time_limit_exceeded: '超过时间限制', output_limit_exceeded: '输出超过限制', infrastructure_error: '执行服务未给出结论',
+  memory_limit_exceeded: '超过内存限制',
   code_review_required: '当前代码不在已审核执行清单中', model_budget_exhausted: '今日模型请求上限已到',
   hint_invalid_format: '模型回答格式未通过检查', hint_invalid_citation: '模型引用未通过检查',
   model_rate_limited: 'NVIDIA 暂时限流', model_timeout: '模型请求超时，未自动重试',
+  model_not_approved_free: '该模型尚未核对免费端点，已停止调用',
+  workspace_changed: '代码已更新，这个回合未继续运行旧版本；请针对新版本重新提问',
+  turn_tool_budget_exhausted: '本回合工具次数已达上限，未继续追加请求',
   hint_boundary_exceeded: '提示超出允许范围，未向你展示', hint_unverified_completion: '模型声称通过但缺少验收证据，已拦截',
 };
 
@@ -40,9 +44,10 @@ export default function RuntimePanel({ session, dirty, blocked, onLoadSample }: 
   const [question, setQuestion] = useState('请结合当前代码和运行结果，给我一个概念提示。');
   const [level, setLevel] = useState('conceptual');
   const [sample, setSample] = useState('');
-  const approved = learning.capabilities?.current_code_approved || learning.capabilities?.reviewed_samples.some(item => item.sha256 === session?.workspace.code_sha256);
-  const ready = Boolean(session && !dirty && !blocked && !learning.busy);
-  const verified = learning.runs.some(run => run.kind === 'verification' && run.status === 'finished' && run.outcome === 'passed' && run.workspace_version_id === session?.workspace.id);
+  const bound = Boolean(session && learning.capabilities?.workspace_version_id === session.workspace.id);
+  const approved = (bound && learning.capabilities?.current_code_approved) || learning.capabilities?.reviewed_samples.some(item => item.sha256 === session?.workspace.code_sha256);
+  const ready = Boolean(session && !dirty && !blocked && !learning.busy && !learning.hasPending);
+  const verified = (bound && learning.capabilities?.verification_passed) || learning.runs.some(run => run.kind === 'verification' && run.status === 'finished' && run.outcome === 'passed' && run.workspace_version_id === session?.workspace.id);
   const activeHint = learning.hints.some(hint => ['queued', 'running', 'waiting_tool'].includes(hint.status));
   return <section className="runtime" aria-labelledby="runtime-title">
     <div className="runtime-heading"><div><p className="eyebrow">观察 · 解释 · 复验</p><h2 id="runtime-title">让下一次修改有证据</h2></div>

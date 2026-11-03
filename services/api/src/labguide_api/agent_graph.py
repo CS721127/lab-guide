@@ -11,11 +11,12 @@ from sqlalchemy import select,update
 from labguide_api.agent_api import turns
 from labguide_api.database import app_engine
 from labguide_api.execution import SubmitRun,submit
+from labguide_api.errors import APIError
 from labguide_api.hint_guard import parse_hint
 from labguide_api.learning import exercise_snapshot,owned_session
 from labguide_api.model_budget import call_model
 from labguide_api.nvidia import ModelError
-from labguide_api.retrieval import retrieve
+from labguide_api.retrieval import retrieve,prepare_retrieval
 from labguide_api.tables import execution_runs as runs,workspace_versions
 
 
@@ -24,6 +25,7 @@ class AgentState(TypedDict,total=False):
     messages:list
     sources:list
     verified:bool
+    public_passed:bool
     calls:int
     pending_tools:list
     trace:list
@@ -51,18 +53,25 @@ def compact_run(row):
 def prepare(state):
     turn=state['turn']
     with app_engine().connect() as connection:
+        scope=owned_session(connection,UUID(turn['session_id']),UUID(turn['owner_id']))
+    query=turn['message']+' 文件 EOF'
+    retrieval_method=prepare_retrieval(UUID(turn['owner_id']),scope['exercise_id'],scope['exercise_version'],query)
+    with app_engine().connect() as connection:
         session=owned_session(connection,UUID(turn['session_id']),UUID(turn['owner_id']))
         snapshot=exercise_snapshot(connection,session['exercise_id'],session['exercise_version'])
         code=connection.execute(select(workspace_versions.c.code).where(workspace_versions.c.id==UUID(turn['workspace_version_id']))).scalar_one()
-        sources=retrieve(connection,session['exercise_id'],session['exercise_version'],turn['message']+' 文件 EOF')
+        sources=retrieve(connection,session['exercise_id'],session['exercise_version'],query,owner=UUID(turn['owner_id']))
         evidence=connection.execute(select(runs).where(runs.c.session_id==UUID(turn['session_id']),
             runs.c.workspace_version_id==UUID(turn['workspace_version_id']),runs.c.kind=='public')
             .order_by(runs.c.created_at.desc()).limit(1)).mappings().one_or_none()
         verified=connection.execute(select(runs.c.id).where(runs.c.session_id==UUID(turn['session_id']),
             runs.c.workspace_version_id==UUID(turn['workspace_version_id']),runs.c.kind=='verification',
             runs.c.outcome=='passed',runs.c.status=='finished')).first() is not None
-        history=connection.execute(select(turns.c.result).where(turns.c.session_id==UUID(turn['session_id']),
-            turns.c.status=='finished').order_by(turns.c.created_at.desc()).limit(3)).scalars().all()
+        previous=connection.execute(select(turns.c.id,turns.c.workspace_version_id,turns.c.result).where(
+            turns.c.session_id==UUID(turn['session_id']),turns.c.status=='finished')
+            .order_by(turns.c.created_at.desc()).limit(3)).mappings().all()
+        history=[{'turn_id':str(item['id']),'workspace_version_id':str(item['workspace_version_id']),
+            'is_current_version':str(item['workspace_version_id'])==turn['workspace_version_id'],'result':item['result']} for item in previous]
         from labguide_api.history import events
         notes=connection.execute(select(events.c.kind,events.c.payload,events.c.correction_of).where(
             events.c.session_id==UUID(turn['session_id']),events.c.kind.in_(('feedback','correction')))
@@ -79,20 +88,21 @@ hint必须引用实际章节id；clarification可无引用。不要用Markdown�
              'student_notes_and_corrections':jsonable_encoder([dict(note) for note in notes]),
              'memory_rule':'这些是学生自述和纠正，不是已证实的能力标签。纠正优先于被纠正的旧记录。'}
     return {'messages':[{'role':'system','content':system},{'role':'user','content':json.dumps(context,ensure_ascii=False)}],
-            'sources':sources,'verified':verified,'calls':0,'trace':[{'action':'retrieve','source_ids':[item['id'] for item in sources]}]}
+            'sources':sources,'verified':verified,'public_passed':bool(evidence and evidence['status']=='finished' and evidence['outcome']=='passed'),
+            'calls':0,'trace':[{'action':'retrieve','method':retrieval_method,'source_ids':[item['id'] for item in sources]}]}
 
 
 def decide(state):
     if state['calls']>=3: raise ModelError('turn_step_budget_exhausted')
     turn=state['turn']
     result=call_model(UUID(turn['owner_id']),state['messages'],tools=TOOLS,
-        request_id=uuid5(UUID(turn['id']),f"model-{state['calls']}"),max_tokens=2048)
+        request_id=uuid5(UUID(turn['id']),f"model-{state['calls']}"),max_tokens=4096)
     message={'role':'assistant','content':result['content'] or None}
     if result['tool_calls']: message['tool_calls']=result['tool_calls']
     trace=state['trace']+[{'action':'model','model':result['model'],'usage':result['usage'],'duration_ms':result['duration_ms']}]
     answer=None
     if not result['tool_calls']:
-        answer=parse_hint(result['content'],state['sources'],turn['hint_level'],state['verified'])
+        answer=parse_hint(result['content'],state['sources'],turn['hint_level'],state['verified'],public_passed=state.get('public_passed',False))
     return {'messages':state['messages']+[message],'calls':state['calls']+1,
             'pending_tools':result['tool_calls'],'result':answer,'trace':trace}
 
@@ -100,6 +110,9 @@ def decide(state):
 def execute_tools(state):
     turn=state['turn']
     messages=list(state['messages']);sources=list(state['sources']);trace=list(state['trace'])
+    public_passed=state.get('public_passed',False)
+    if sum(step.get('action')=='tool' for step in trace)+len(state['pending_tools'])>3:
+        raise ModelError('turn_tool_budget_exhausted')
     for call in state['pending_tools']:
         try:
             arguments=json.loads(call['function']['arguments'])
@@ -107,9 +120,11 @@ def execute_tools(state):
             if name=='retrieve_materials' and set(arguments)=={'query'} and isinstance(arguments['query'],str) and len(arguments['query'])<=1000:
                 with app_engine().connect() as connection:
                     session=owned_session(connection,UUID(turn['session_id']),UUID(turn['owner_id']))
-                    found=retrieve(connection,session['exercise_id'],session['exercise_version'],arguments['query'])
+                method=prepare_retrieval(UUID(turn['owner_id']),session['exercise_id'],session['exercise_version'],arguments['query'])
+                with app_engine().connect() as connection:
+                    found=retrieve(connection,session['exercise_id'],session['exercise_version'],arguments['query'],owner=UUID(turn['owner_id']))
                 sources=list({item['id']:item for item in sources+found}.values())
-                result={'sources':found}
+                result={'sources':found,'retrieval_method':method}
             elif name=='run_public_tests' and arguments=={}:
                 response=submit(UUID(turn['session_id']),SubmitRun(workspace_version_id=turn['workspace_version_id']),
                     uuid5(UUID(turn['id']),'public-run'),UUID(turn['owner_id']),'public')
@@ -123,13 +138,16 @@ def execute_tools(state):
                     with app_engine().connect() as connection:
                         run=connection.execute(select(runs).where(runs.c.id==run_id)).mappings().one()
                 result=compact_run(run)
+                public_passed=public_passed or (run['status']=='finished' and run['outcome']=='passed')
             else:
                 raise ValueError()
+        except APIError as error:
+            raise ModelError('workspace_changed' if error.code=='workspace_conflict' else 'tool_unavailable') from None
         except (ValueError,TypeError,KeyError):
             raise ModelError('invalid_tool_arguments') from None
         messages.append({'role':'tool','tool_call_id':call['id'],'content':json.dumps(result,ensure_ascii=False)})
         trace.append({'action':'tool','name':name,'arguments':arguments,'result':result})
-    return {'messages':messages,'sources':sources,'trace':trace,'pending_tools':[]}
+    return {'messages':messages,'sources':sources,'trace':trace,'pending_tools':[],'public_passed':public_passed}
 
 
 def build_graph(checkpointer):

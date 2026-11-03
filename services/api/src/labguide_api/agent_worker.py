@@ -33,7 +33,7 @@ def process_agent_one():
                 if row is None: continue
                 attempt=uuid4()
                 connection.execute(update(turns).where(turns.c.id==identifier).values(status='running',attempt_id=attempt,
-                    lease_expires_at=func.clock_timestamp()+text("INTERVAL '360 seconds'")))
+                    lease_expires_at=func.clock_timestamp()+text("INTERVAL '480 seconds'")))
             graph=build_graph(saver)
             config={'configurable':{'thread_id':str(identifier)},'recursion_limit':12}
             try:
@@ -55,6 +55,10 @@ def process_agent_one():
                 values={'status':'failed','error_code':error.code,'finished_at':func.now(),'lease_expires_at':None}
             except Exception:
                 values={'status':'failed','error_code':'agent_internal_error','finished_at':func.now(),'lease_expires_at':None}
+            if values['status']=='failed':
+                try:visible=graph.get_state(config).values.get('trace',[])
+                except Exception:visible=[]
+                values['trace']=visible+[{'action':'stopped','reason':values['error_code']}]
             with app_engine().begin() as connection:
                 accepted=connection.execute(update(turns).where(turns.c.id==identifier,turns.c.attempt_id==attempt,
                     turns.c.lease_expires_at>=func.clock_timestamp()).values(**values)).rowcount
