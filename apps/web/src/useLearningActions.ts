@@ -15,6 +15,7 @@ export function useLearningActions(sessionId: string | undefined) {
   const [model, setModel] = useState<ModelStatus | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const pending = useRef<Pending | null>(null);
   const inFlight = useRef(false);
   const activeSession = useRef(sessionId);
@@ -34,16 +35,18 @@ export function useLearningActions(sessionId: string | undefined) {
       if (activeSession.current !== sessionId) return;
       setRuns(runs.items); setHints(hints.items);
     }
+    setLoading(false);
   }
 
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     setRuns([]); setHints([]); pending.current = readPending(sessionId);
+    setLoading(true);
     const poll = async () => {
       if (cancelled) return;
       try { await refresh(); }
-      catch { if (!cancelled) setError('暂时无法刷新运行或提示记录，已有内容仍保留。'); }
+      catch { if (!cancelled) { setLoading(false); setError('暂时无法刷新运行或提示记录，已有内容仍保留。'); } }
       if (!cancelled) timer = setTimeout(() => void poll(), 2000);
     };
     void poll();
@@ -77,5 +80,5 @@ export function useLearningActions(sessionId: string | undefined) {
     } finally { setBusy(false); inFlight.current = false; }
   }
 
-  return { runs, hints, capabilities, model, error, busy, hasPending: pending.current !== null, submit };
+  return { runs, hints, capabilities, model, error, busy, loading, hasPending: pending.current !== null, submit };
 }

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api, RequestError } from './api';
 
-export default function AccountPanel() {
+export default function AccountPanel({ onTeacherChange }: { onTeacherChange?: (teacher: boolean) => void }) {
   const [user,setUser]=useState<{username:string;role:string;authenticated:boolean}|null>(null);
   const [username,setUsername]=useState(''); const [password,setPassword]=useState('');
   const [error,setError]=useState(''); const [busy,setBusy]=useState(false);
-  useEffect(()=>{void api<{username:string;role:string;authenticated:boolean}>('/auth/me').then(setUser).catch(()=>setUser(null));},[]);
+  useEffect(()=>{void api<{username:string;role:string;authenticated:boolean}>('/auth/me').then(value=>{
+    setUser(value);onTeacherChange?.(value.role==='teacher');
+  }).catch(()=>{setUser(null);onTeacherChange?.(false);});},[onTeacherChange]);
   async function login(register=false) {
     setBusy(true);setError('');
     try {
@@ -20,6 +22,7 @@ export default function AccountPanel() {
     finally{setBusy(false);}
   }
   return <details className="account-panel"><summary>{user?.username ?? '登录本地账户'}{user?.role==='teacher'?' · 教师':''}</summary>
+    <div className="account-menu">
     {user?.authenticated?<><p>当前记录只属于这个账户。</p><button disabled={busy} onClick={async()=>{
       setBusy(true);setError('');
       try { await api('/auth/logout',{method:'POST'}); }
@@ -32,5 +35,6 @@ export default function AccountPanel() {
       <div className="action-group"><button disabled={busy||!username||password.length<8} onClick={()=>void login()}>登录</button>
       <button disabled={busy||!username||password.length<8} onClick={()=>void login(true)}>创建学生账户</button></div></>}
     {error&&<p role="alert">{error}</p>}
+    </div>
   </details>;
 }

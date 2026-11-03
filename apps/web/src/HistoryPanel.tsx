@@ -6,8 +6,9 @@ type Session = { id: string; exercise_id: string; exercise_version: string; crea
 type Event = { id: string; kind: string; payload: { message?: string; outcome?: string; kind?: string }; correction_of: string | null; created_at: string };
 type Page<T> = { items: T[]; next_cursor: string | number | null };
 type Lesson = { exercise_id: string; version: string; title: string; recommendation_reason?: string; previously_verified?: boolean };
+const lessonTitle = (item: Lesson) => item.exercise_id === 'c-file-001' ? '统计文件中的行数' : item.title;
 
-export default function HistoryPanel({ sessionId, onRestore }: { sessionId?: string; onRestore: (code: string) => void }) {
+export default function HistoryPanel({ sessionId, onRestore, active }: { sessionId?: string; onRestore: (code: string) => void; active: boolean }) {
   const [sessions, setSessions] = useState<Page<Session>>({ items: [], next_cursor: null });
   const [events, setEvents] = useState<Page<Event>>({ items: [], next_cursor: null });
   const [versions, setVersions] = useState<Page<Workspace>>({ items: [], next_cursor: null });
@@ -16,18 +17,18 @@ export default function HistoryPanel({ sessionId, onRestore }: { sessionId?: str
   const [message, setMessage] = useState(''); const [correction, setCorrection] = useState('');
   const [status, setStatus] = useState(''); const [busy, setBusy] = useState(false);
   async function refresh() {
-    const [list, catalog] = await Promise.all([api<Page<Session>>('/sessions'), api<{ items: Lesson[] }>('/exercises')]);
+    const [list, catalog] = await Promise.all([api<Page<Session>>('/sessions?limit=5'), api<{ items: Lesson[] }>('/exercises')]);
     setSessions(list); setLessons(catalog.items);
     if (sessionId) {
-      const [history, code, next] = await Promise.all([api<Page<Event>>(`/sessions/${sessionId}/history`),
-        api<Page<Workspace>>(`/sessions/${sessionId}/workspace-versions`),
+      const [history, code, next] = await Promise.all([api<Page<Event>>(`/sessions/${sessionId}/history?limit=5`),
+        api<Page<Workspace>>(`/sessions/${sessionId}/workspace-versions?limit=5`),
         api<{ items: Lesson[]; reason: string }>(`/sessions/${sessionId}/recommendations`)]);
       setEvents(history); setVersions(code); setRecommendations(next);
     }
   }
-  useEffect(() => { void refresh().catch(() => setStatus('历史暂时无法读取，可稍后刷新。')); }, [sessionId]);
+  useEffect(() => { if (active) void refresh().catch(() => setStatus('历史暂时无法读取，可稍后刷新。')); }, [sessionId, active]);
   async function loadMore<T>(path: string, current: Page<T>, setter: (value: Page<T>) => void) {
-    try { const next = await api<Page<T>>(`${path}?before=${current.next_cursor}`); setter({ items: [...current.items, ...next.items], next_cursor: next.next_cursor }); }
+    try { const next = await api<Page<T>>(`${path}?before=${current.next_cursor}&limit=5`); setter({ items: [...current.items, ...next.items], next_cursor: next.next_cursor }); }
     catch { setStatus('未能加载更多记录，请重试。'); }
   }
   async function feedback() {
@@ -52,18 +53,18 @@ export default function HistoryPanel({ sessionId, onRestore }: { sessionId?: str
   return <section className="panel history-panel" aria-labelledby="history-title">
     <div className="panel-heading"><h2 id="history-title">课程与学习记录</h2><button onClick={() => void refresh().catch(() => setStatus('暂时无法刷新。'))}>刷新记录</button></div>
     <div className="panel-body history-grid">
-      <div><h3>选择练习</h3><ul>{lessons.map(item => <li key={`${item.exercise_id}-${item.version}`}><a href={`/?exercise=${encodeURIComponent(item.exercise_id)}&version=${encodeURIComponent(item.version)}`}>{item.title} · v{item.version}</a></li>)}</ul>
-        <details><summary>继续之前的学习</summary><ul>{sessions.items.map(item => <li key={item.id}><a href={`/?session=${item.id}`}>{item.exercise_id} · {new Date(item.created_at).toLocaleString('zh-CN')}</a></li>)}</ul>
+      <div><h3>选择练习</h3><ul>{lessons.map(item => <li key={`${item.exercise_id}-${item.version}`}><a href={`/?exercise=${encodeURIComponent(item.exercise_id)}&version=${encodeURIComponent(item.version)}`}>{lessonTitle(item)} · v{item.version}</a></li>)}</ul>
+        <details open><summary>继续之前的学习</summary><ul>{sessions.items.map(item => { const lesson = lessons.find(lesson => lesson.exercise_id === item.exercise_id); return <li key={item.id}><a href={`/?session=${item.id}`}>{lesson ? lessonTitle(lesson) : item.exercise_id} · {new Date(item.created_at).toLocaleString('zh-CN')}</a></li>; })}</ul>
           {sessions.next_cursor && <button onClick={() => void loadMore('/sessions', sessions, setSessions)}>更多会话</button>}</details>
         {sessionId && <details><summary>过去保存的代码</summary>{versions.items.map(item => <details key={item.id}><summary>第 {item.sequence} 版 · {item.code_sha256.slice(0, 8)}</summary>
           <pre className="prose-text">{item.code}</pre><button onClick={() => onRestore(item.code)}>载入编辑区，再自行保存</button></details>)}
           {versions.next_cursor && <button onClick={() => void loadMore(`/sessions/${sessionId}/workspace-versions`, versions, setVersions)}>更多代码版本</button>}</details>}
-        {sessionId && <><p className="quiet">{recommendations.reason}</p>{recommendations.items.map(item => <p key={item.exercise_id}><a href={`/?exercise=${encodeURIComponent(item.exercise_id)}&version=${encodeURIComponent(item.version)}`}>{item.previously_verified ? '再次练习' : '迁移练习'}：{item.title}</a><span className="quiet"> · {item.recommendation_reason}</span></p>)}<button onClick={() => void download()}>导出当前学习轨迹</button></>}
+        {sessionId && <><p className="quiet">{recommendations.reason}</p>{recommendations.items.map(item => <p key={item.exercise_id}><a href={`/?exercise=${encodeURIComponent(item.exercise_id)}&version=${encodeURIComponent(item.version)}`}>{item.previously_verified ? '再次练习' : '迁移练习'}：{lessonTitle(item)}</a><span className="quiet"> · {item.recommendation_reason}</span></p>)}<button onClick={() => void download()}>导出当前学习轨迹</button></>}
       </div>
       <div><h3>可纠正的学习记录</h3><p className="quiet">记录实际观察和你的说明，不把一次错误当作长期能力判断。</p>
         {events.items.map(item => <article className="history-event" key={item.id}><strong>{labels[item.kind] ?? item.kind}</strong><time>{new Date(item.created_at).toLocaleString('zh-CN')}</time>
           <p>{item.payload.message || (item.payload.outcome ? `检查结果：${item.payload.outcome}` : '已记录本次操作。')}</p>
-          {item.correction_of && <p className="quiet">纠正记录 {item.correction_of.slice(0, 8)}</p>}<button onClick={() => setCorrection(item.id)}>补充或纠正这条</button></article>)}
+          {item.correction_of && <p className="quiet">{item.kind === 'feedback_review' ? '关联反馈' : '纠正记录'} {item.correction_of.slice(0, 8)}</p>}<button onClick={() => setCorrection(item.id)}>补充或纠正这条</button></article>)}
         {events.next_cursor && <button onClick={() => void loadMore(`/sessions/${sessionId}/history`, events, setEvents)}>更多学习事件</button>}
         {sessionId && <form onSubmit={event => { event.preventDefault(); void feedback(); }}>
           <label htmlFor="learning-note">{correction ? '对所选记录的纠正说明' : '给未来自己的学习说明'}</label>

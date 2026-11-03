@@ -41,14 +41,14 @@ function FeedbackItem({ item, onReviewed }: { item: Item; onReviewed: () => Prom
   </article>;
 }
 
-export default function TeacherFeedback() {
+export default function TeacherFeedback({ active }: { active: boolean }) {
   const [page, setPage] = useState<Page>({ items: [], next_cursor: null }); const [status, setStatus] = useState('');
   const [observations, setObservations] = useState<{ items: Observation[]; scope: string }>({ items: [], scope: '' });
   async function refresh() {
     const [reports, counts] = await Promise.all([api<Page>('/teacher/feedback'), api<{ items: Observation[]; scope: string }>('/teacher/observations')]);
     setPage(reports); setObservations(counts);
   }
-  useEffect(() => { void refresh().catch(() => setStatus('反馈暂时无法读取。')); }, []);
+  useEffect(() => { if (active) void refresh().catch(() => setStatus('反馈暂时无法读取。')); }, [active]);
   return <div className="panel-body teacher-feedback"><div className="panel-heading"><h3>待复核的提示反馈</h3>
     <button onClick={() => void refresh().catch(() => setStatus('反馈暂时无法读取。'))}>刷新反馈</button></div>
     <p className="quiet">只展示学习者主动提交给课程维护者的质量反馈，普通学习说明不进入此队列。复核保留原提示与版本，不直接改写已发布课程。</p>

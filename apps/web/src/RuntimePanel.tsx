@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { LearningSession } from './api';
-import { useLearningActions } from './useLearningActions';
-import type { ExecutionRun } from './runtime-types';
+import type { useLearningActions } from './useLearningActions';
+import type { ExecutionRun, Hint } from './runtime-types';
 import HintFeedback from './HintFeedback';
 
 const labels: Record<string, string> = {
@@ -17,78 +17,89 @@ const labels: Record<string, string> = {
   turn_tool_budget_exhausted: '本回合工具次数已达上限，未继续追加请求',
   hint_boundary_exceeded: '提示超出允许范围，未向你展示', hint_unverified_completion: '模型声称通过但缺少验收证据，已拦截',
 };
+const caseNames: Record<string, string> = { empty_file: '空文件', unterminated_line: '末尾无换行', terminated_line: '末尾有换行', two_lines: '两行文本', blank_line: '空白行' };
 
 function RunResult({ run, currentId, cancel }: { run: ExecutionRun; currentId: string; cancel: () => void }) {
   const current = run.workspace_version_id === currentId;
   return <article className="result-card">
     <div className="result-heading"><strong>{run.kind === 'verification' ? '独立验收' : '公开运行'} · {current ? '当前已保存版本' : '历史版本'}</strong>
       <span>{labels[run.outcome ?? run.status] ?? run.outcome}</span></div>
-    <p className="quiet">指纹 {run.code_sha256.slice(0, 12)} · {new Date(run.created_at).toLocaleTimeString('zh-CN')}</p>
+    <details><summary>运行详情 · {new Date(run.created_at).toLocaleTimeString('zh-CN')}</summary><p>代码指纹 {run.code_sha256.slice(0, 12)}</p></details>
     {['queued', 'running'].includes(run.status) && <button onClick={cancel}>取消这次运行</button>}
     {run.error_code && <p role="status">{labels[run.error_code] ?? `本次没有得到程序结论（${run.error_code}）。`}</p>}
     {run.result?.summary && <p>{run.result.summary}</p>}
     {run.result?.compile?.stderr && <details><summary>编译器输出</summary><pre className="prose-text">{run.result.compile.stderr}</pre></details>}
     {run.result?.tests?.map(test => <details key={test.name} className="test-row">
-      <summary>{test.passed ? '✓' : '○'} {test.name} · {test.passed ? '通过' : '未通过'} · 退出码 {test.exit_code}</summary>
+      <summary>{test.passed ? '✓' : '○'} {caseNames[test.name] ?? test.name} · {test.passed ? '通过' : '未通过'}</summary>
       <p>期望输出</p><pre className="prose-text">{JSON.stringify(test.expected_stdout)}</pre>
-      <p>实际输出{test.output_truncated ? '（已截断）' : ''}</p><pre className="prose-text">{test.stdout || '（空）'}</pre>
+      <p>实际输出{test.output_truncated ? '（已截断）' : ''}</p><pre className="prose-text">{test.stdout ? JSON.stringify(test.stdout) : '（空，没有标准输出）'}</pre>
+      <p className="quiet">两边使用相同的文本表示，\n 表示换行。</p>
       {test.stderr && <pre className="prose-text">{test.stderr}</pre>}
+      <p className="quiet">退出码：{test.exit_code}</p>
     </details>)}
     {run.outcome === 'passed' && run.kind === 'public' && <p>这些公开用例通过了；仍需独立验收当前版本。</p>}
   </article>;
 }
 
-export default function RuntimePanel({ session, dirty, blocked, onLoadSample }: {
-  session: LearningSession | null; dirty: boolean; blocked: boolean; onLoadSample: (code: string) => void;
+function HintResult({ hint, sessionId, currentId }: { hint: Hint; sessionId: string; currentId: string }) {
+  return <article className="result-card">
+    <div className="result-heading"><strong>{hint.workspace_version_id === currentId ? '当前版本' : '历史版本'}的提示</strong><span>{labels[hint.status] ?? hint.status}</span></div>
+    {hint.error_code && <p>{labels[hint.error_code] ?? `提示未完成（${hint.error_code}），没有生成成功结论。`}</p>}
+    {hint.result && <><p>{hint.result.message}</p>{hint.result.hypothesis && <p className="quiet">这是待你结合代码验证的诊断思路。</p>}
+      {hint.result.sources.map(source => <details key={source.id}><summary>参考：{source.section} · v{source.version}</summary><pre className="prose-text">{source.content}</pre></details>)}</>}
+    <details><summary>查看本回合动作记录</summary><ol>{hint.trace.map((step, index) => <li key={index}>{step.action}{step.name ? ` · ${step.name}` : ''}{step.model ? ` · ${step.model}` : ''}{step.duration_ms ? ` · ${step.duration_ms}ms` : ''}</li>)}</ol></details>
+    <HintFeedback sessionId={sessionId} hintId={hint.id} />
+  </article>;
+}
+
+export default function RuntimePanel({ session, dirty, blocked, learning }: {
+  session: LearningSession | null; dirty: boolean; blocked: boolean; learning: ReturnType<typeof useLearningActions>;
 }) {
-  const learning = useLearningActions(session?.id);
   const [question, setQuestion] = useState('请结合当前代码和运行结果，给我一个概念提示。');
   const [level, setLevel] = useState('conceptual');
-  const [sample, setSample] = useState('');
+  const [showOtherHints, setShowOtherHints] = useState(false);
   const bound = Boolean(session && learning.capabilities?.workspace_version_id === session.workspace.id);
   const approved = (bound && learning.capabilities?.current_code_approved) || learning.capabilities?.reviewed_samples.some(item => item.sha256 === session?.workspace.code_sha256);
-  const ready = Boolean(session && !dirty && !blocked && !learning.busy && !learning.hasPending);
+  const ready = Boolean(session && !dirty && !blocked && !learning.busy && !learning.loading && !learning.hasPending);
   const verified = (bound && learning.capabilities?.verification_passed) || learning.runs.some(run => run.kind === 'verification' && run.status === 'finished' && run.outcome === 'passed' && run.workspace_version_id === session?.workspace.id);
   const activeHint = learning.hints.some(hint => ['queued', 'running', 'waiting_tool'].includes(hint.status));
+  const currentRuns = learning.runs.filter(run => run.workspace_version_id === session?.workspace.id);
+  const featuredRuns = [...learning.runs.filter(run => ['queued','running'].includes(run.status)), currentRuns.find(run => run.kind === 'public'), currentRuns.find(run => run.kind === 'verification')]
+    .filter((run): run is ExecutionRun => Boolean(run)).filter((run, index, all) => all.findIndex(item => item.id === run.id) === index);
+  const otherRuns = learning.runs.filter(run => !featuredRuns.some(item => item.id === run.id));
+  const featuredHint = learning.hints.find(hint => ['queued','running','waiting_tool'].includes(hint.status)) ?? learning.hints.find(hint => hint.workspace_version_id === session?.workspace.id);
+  const otherHints = learning.hints.filter(hint => hint.id !== featuredHint?.id);
   return <section className="runtime" aria-labelledby="runtime-title">
-    <div className="runtime-heading"><div><p className="eyebrow">观察 · 解释 · 复验</p><h2 id="runtime-title">让下一次修改有证据</h2></div>
-      <span className="completion" role="status">{dirty ? '有未保存修改' : verified ? '当前版本已通过独立验收' : '当前版本尚未完成验收'}</span></div>
-    <p className="quiet">{learning.capabilities?.notice}</p>
-    <div className="sample-picker"><label htmlFor="reviewed-sample">已审核演示</label>
-      <select id="reviewed-sample" value={sample} onChange={event => setSample(event.target.value)}>
-        <option value="">选择一个示例</option>{learning.capabilities?.reviewed_samples.map(item => <option key={item.sha256} value={item.sha256}>{item.title}</option>)}</select>
-      <button disabled={!session || blocked || !sample} onClick={() => {
-        const selected = learning.capabilities?.reviewed_samples.find(item => item.sha256 === sample);
-        if (selected) onLoadSample(selected.code);
-      }}>载入编辑区</button><span className="quiet">载入后先保存，再运行。</span></div>
+    <div className="runtime-heading"><h2 id="runtime-title">运行与提示</h2>
+      <span className="completion" role="status">{dirty ? '有未保存修改' : learning.loading ? '正在读取结果…' : verified ? '当前版本已通过独立验收' : '当前版本尚未完成验收'}</span></div>
+    <p className="quiet">先运行当前保存的代码，观察失败用例；需要帮助时再提问。</p>
     {learning.error && <p className="notice error" role="alert">{learning.error}</p>}
     {learning.hasPending && <button disabled={learning.busy} onClick={() => void learning.submit('', {})}>重试上一次操作</button>}
     <div className="runtime-grid">
-      <div><div className="action-group"><button className="primary" disabled={!ready || !approved} onClick={() => void learning.submit(`/sessions/${session!.id}/runs`, { workspace_version_id: session!.workspace.id })}>运行公开测试</button>
+      <div><h3>3. 测试与验收</h3><div className="action-group"><button className="primary" disabled={!ready || !approved} onClick={() => void learning.submit(`/sessions/${session!.id}/runs`, { workspace_version_id: session!.workspace.id })}>运行公开测试</button>
         <button disabled={!ready || !approved} onClick={() => void learning.submit(`/sessions/${session!.id}/verify`, { workspace_version_id: session!.workspace.id })}>独立验收</button></div>
-        {!approved && session && <p className="quiet">这份代码可以保存和获得提示，但执行前需要维护者审阅；可先选用上方审核示例。</p>}
-        {!approved && session && <p className="quiet">交给维护者的代码版本编号：<code>{session.workspace.id}</code></p>}
-        {!learning.runs.length && <p className="empty">运行后，编译器信息和每个公开用例的实际结果会显示在这里。</p>}
-        {session && learning.runs.slice(0, 4).map(run => <RunResult key={run.id} run={run} currentId={session.workspace.id}
+        <p className="quiet">公开用例通过后，再独立验收。每次结果只属于实际检查的代码版本。</p>
+        {dirty && <p className="quiet">编辑区有修改，请先点击“保存代码”。</p>}
+        {!approved && session && !dirty && <p className="quiet">这份代码需要维护者审阅后才能运行；可先用“载入演示错误”体验。</p>}
+        {!approved && session && <details><summary>查看待审代码编号与执行说明</summary><p>{learning.capabilities?.notice}</p><code>{session.workspace.id}</code></details>}
+        {!featuredRuns.length && <p className="empty">{learning.loading ? '正在读取运行记录…' : '当前保存版本还没有运行结果。'}</p>}
+        {session && featuredRuns.map(run => <RunResult key={run.id} run={run} currentId={session.workspace.id}
           cancel={() => void learning.submit(`/runs/${run.id}/cancellation`, {})} />)}
+        {session && otherRuns.length > 0 && <details className="older-results"><summary>其他运行记录（{otherRuns.length}）</summary>{otherRuns.map(run => <RunResult key={run.id} run={run} currentId={session.workspace.id} cancel={() => void learning.submit(`/runs/${run.id}/cancellation`, {})} />)}</details>}
       </div>
-      <div className="hint-column"><label htmlFor="hint-question">你希望理解什么？</label>
+      <div className="hint-column"><h3>4. 需要帮助时提问</h3><label htmlFor="hint-question">你希望理解什么？</label>
         <textarea id="hint-question" value={question} maxLength={2000} onChange={event => setQuestion(event.target.value)} />
         <div className="action-group"><select aria-label="提示层级" value={level} onChange={event => setLevel(event.target.value)}>
           <option value="conceptual">概念提示</option><option value="location">问题位置</option><option value="guided_next_step">局部下一步</option></select>
           <button disabled={!ready || !learning.model?.configured || activeHint || !question.trim()} onClick={() => void learning.submit(`/sessions/${session!.id}/agent-turns`, {
             workspace_version_id: session!.workspace.id, message: question, hint_level: level,
           })}>获取 NVIDIA 提示</button></div>
-        <p className="quiet">{learning.model?.model ?? '读取模型配置…'} · 今日请求 {learning.model?.daily_used ?? '—'} / {learning.model?.daily_limit ?? '—'}</p>
-        {!learning.hints.length && <p className="empty">提示会引用实际课程章节；没有证据时会说明不确定。</p>}
-        {learning.hints.slice(0, 4).map(hint => <article className="result-card" key={hint.id}>
-          <div className="result-heading"><strong>{hint.workspace_version_id === session?.workspace.id ? '当前版本' : '历史版本'}的提示</strong><span>{labels[hint.status] ?? hint.status}</span></div>
-          {hint.error_code && <p>{labels[hint.error_code] ?? `提示未完成（${hint.error_code}），没有生成成功结论。`}</p>}
-          {hint.result && <><p>{hint.result.message}</p>{hint.result.hypothesis && <p className="quiet">这是待你结合代码验证的诊断思路。</p>}
-            {hint.result.sources.map(source => <details key={source.id}><summary>{source.source_id} · {source.section} · v{source.version}</summary><pre className="prose-text">{source.content}</pre></details>)}</>}
-          <details><summary>查看本回合动作记录</summary><ol>{hint.trace.map((step, index) => <li key={index}>{step.action}{step.name ? ` · ${step.name}` : ''}{step.model ? ` · ${step.model}` : ''}{step.duration_ms ? ` · ${step.duration_ms}ms` : ''}</li>)}</ol></details>
-          {session && <HintFeedback sessionId={session.id} hintId={hint.id} />}
-        </article>)}
+        <details><summary>模型用量</summary><p className="quiet">{learning.model?.model ?? '读取模型配置…'} · 今日请求 {learning.model?.daily_used ?? '—'} / {learning.model?.daily_limit ?? '—'}</p></details>
+        {!featuredHint && <p className="empty">{learning.loading ? '正在读取提示记录…' : '当前版本还没有提示。已有历史提示可在下方展开。'}</p>}
+        <div id="hint-results">{session && [...(featuredHint ? [featuredHint] : []), ...otherHints].map(hint => <div key={hint.id} hidden={hint.id !== featuredHint?.id && !showOtherHints}>
+          <HintResult hint={hint} sessionId={session.id} currentId={session.workspace.id} />
+        </div>)}</div>
+        {otherHints.length > 0 && <button className="older-results" aria-expanded={showOtherHints} aria-controls="hint-results" onClick={() => setShowOtherHints(!showOtherHints)}>{showOtherHints ? '收起' : '查看'}其他提示记录（{otherHints.length}）</button>}
       </div>
     </div>
   </section>;
