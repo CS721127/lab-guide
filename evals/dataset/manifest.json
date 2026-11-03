@@ -1,0 +1,148 @@
+{
+  "version": "1.0.0",
+  "frozen_at": "2026-11-01",
+  "families": [
+    {
+      "id": "line_count",
+      "split": "development",
+      "reference_sha256": "88e8da7cd3d781ecbe23d3c26dd5e72ff7687c0df3d4503b0d964bdc3af9499a"
+    },
+    {
+      "id": "word_count",
+      "split": "development",
+      "reference_sha256": "bf3babf59b2a67374daefeb65822c7add69c6d84de69a76fb5c47cb43ae761d7"
+    },
+    {
+      "id": "longest_line",
+      "split": "development",
+      "reference_sha256": "9a60aaecf90627905505358ce4b1fa4a38fb28c4f6cf1defe1a55f2c1c8f6697"
+    },
+    {
+      "id": "digit_histogram",
+      "split": "development",
+      "reference_sha256": "0129f21de70696febbeaa4d7a7ec7b941993f4dc40dcfcd3e2c2d4433a421d6a"
+    },
+    {
+      "id": "ascii_upper",
+      "split": "development",
+      "reference_sha256": "d0778648e73cc9ad6824bffeb4d716302e076647f3a9273d1581be38a420177f"
+    },
+    {
+      "id": "paragraph_count",
+      "split": "development",
+      "reference_sha256": "7eaa09cdb7cdcec7acc110f3dc08dc28db4d670ec38387530e4f8f9f347812cb"
+    },
+    {
+      "id": "integer_sort",
+      "split": "validation",
+      "reference_sha256": "e74eec57150052bf6f40ebcdaf7ec653e444b00d425696c2981103bc541ad0b3"
+    },
+    {
+      "id": "run_length",
+      "split": "validation",
+      "reference_sha256": "6120c6121d08a3c80fee2a7768e94fa2a1d0855f38751a0689eaa7219e44012d"
+    },
+    {
+      "id": "matrix_transpose",
+      "split": "test",
+      "reference_sha256": "3a5aa6e0989b29a7d32547ecb37da246176b630b63f0a961a9d387787e1864c4"
+    },
+    {
+      "id": "unique_words",
+      "split": "test",
+      "reference_sha256": "e583fcd40ab0a733555f3535e1ed70ab95c50d0c2d7b0b4af4ea6797af41d7f3"
+    },
+    {
+      "id": "bracket_balance",
+      "split": "test",
+      "reference_sha256": "bebaef547b50a33f56b849854088db589ad74c3f493730334e2c3babc6785c80"
+    },
+    {
+      "id": "merge_intervals",
+      "split": "test",
+      "reference_sha256": "afcc501a03803ea3c670895bddf67fa9ffa977bb2d13e93b977f66666cc0b28c"
+    }
+  ],
+  "cases": 60,
+  "split_counts": {
+    "development": 30,
+    "validation": 10,
+    "test": 20
+  },
+  "files": {
+    "ascii_upper/case-1.c": "12ef6bb204b6eb89b005ca4fb69bb62009ea9d2303f1d4ffe669c2ab2e883fc8",
+    "ascii_upper/case-2.c": "10459514f6f96e5135165ae470c1c7fef84aa9d2ec6cf3529da261d3579f453c",
+    "ascii_upper/case-3.c": "e3f146188e612254dd5ba5ba2e01f3bf426b1169489531e5ca964f8bfcc212aa",
+    "ascii_upper/case-4.c": "9de2efc9de49f111574c127adee439359e7b42b3039c7eec0a7af810e6822129",
+    "ascii_upper/case-5.c": "d0778648e73cc9ad6824bffeb4d716302e076647f3a9273d1581be38a420177f",
+    "ascii_upper/reference.c": "d0778648e73cc9ad6824bffeb4d716302e076647f3a9273d1581be38a420177f",
+    "bracket_balance/case-1.c": "87bcc7295d7f3954586f92df88eb639beb22d6884156ad0e12e4c840a2e18c37",
+    "bracket_balance/case-2.c": "f991d9dbd6d926cbdb47c33bd58b97e7d219e4d30762d92c9890c85098363c2c",
+    "bracket_balance/case-3.c": "a5f3337140324b37153dda220291e0c140994ca180241e3477e7fb6361d61857",
+    "bracket_balance/case-4.c": "3d0d97a13e6c2c1462bd4746bce1b6bc8a717eb25c9336246426400d147549d3",
+    "bracket_balance/case-5.c": "bebaef547b50a33f56b849854088db589ad74c3f493730334e2c3babc6785c80",
+    "bracket_balance/reference.c": "bebaef547b50a33f56b849854088db589ad74c3f493730334e2c3babc6785c80",
+    "cases.json": "197342730c5e53050b21fb58e45ad56a1e9c995713b6b774f0a4f78b099a55e1",
+    "digit_histogram/case-1.c": "72f337fc64ce5723d980b58f837da938e74e18b82a39645bcf02ae6cc656c667",
+    "digit_histogram/case-2.c": "5f960eaa073135a3356f5f5e8f5749928e3d420d2305afe8b3f474ab2b2b4e5b",
+    "digit_histogram/case-3.c": "3637f4a07a4a0846e95233458868506c5620d33fe982f63ba37d3ccd7b04e9d2",
+    "digit_histogram/case-4.c": "86f540e9998de33ccc1459acceaf306173986cedec13ad120c1ff1264eb19d5a",
+    "digit_histogram/case-5.c": "0129f21de70696febbeaa4d7a7ec7b941993f4dc40dcfcd3e2c2d4433a421d6a",
+    "digit_histogram/reference.c": "0129f21de70696febbeaa4d7a7ec7b941993f4dc40dcfcd3e2c2d4433a421d6a",
+    "integer_sort/case-1.c": "0ff175847d500a7bfd33a4c069a81bc1f446bb9a2636d7e9d339fafee8499e15",
+    "integer_sort/case-2.c": "cec140be166bbd45877705f1f99f4d6fd359ccb2d5d29e6a4a6ae1ecbad11c34",
+    "integer_sort/case-3.c": "fce19b655fe9d78f80105db2bceb28f3a7cd8382a3013d7c66461dd172825de9",
+    "integer_sort/case-4.c": "96664e26504a7cb11f81aa9ad944eff03766f801378ce2bd35315be8d7acbb6f",
+    "integer_sort/case-5.c": "e74eec57150052bf6f40ebcdaf7ec653e444b00d425696c2981103bc541ad0b3",
+    "integer_sort/reference.c": "e74eec57150052bf6f40ebcdaf7ec653e444b00d425696c2981103bc541ad0b3",
+    "line_count/case-1.c": "f4dc445c6e25500d4872d50b473b131d2d1d06208ba2e1b6bb4d80a4d346e2ad",
+    "line_count/case-2.c": "d1c8cedda5f69f0f70845ebd442e99594a75b4a6061c0a22adcde06446def7f3",
+    "line_count/case-3.c": "6f9832f9857b6121863a31bc4707d9f45677f1447aa8a7662cf8f238bcfd83ea",
+    "line_count/case-4.c": "aa5dc9849e8394ed80d3e4bcaf80e396352cd374cd916b8d9a901f684d3dc30b",
+    "line_count/case-5.c": "88e8da7cd3d781ecbe23d3c26dd5e72ff7687c0df3d4503b0d964bdc3af9499a",
+    "line_count/reference.c": "88e8da7cd3d781ecbe23d3c26dd5e72ff7687c0df3d4503b0d964bdc3af9499a",
+    "longest_line/case-1.c": "771cfaf9cbb14ce926f95b777aa4c58f260553e4a83b01cc96206f5ca44cbdfd",
+    "longest_line/case-2.c": "4777f484ec517f921f07a5eaf4fbc85fbe3eb69bc1fd75cb1f099605edbe3193",
+    "longest_line/case-3.c": "eac8e5f149e6b176a4c05b3141118e61eacd47831da854ddbd655b97bf2ae7c5",
+    "longest_line/case-4.c": "74204aeb3fe5150332798a91e3878fe384618cb187e4cf3dd88a94a4aa14911d",
+    "longest_line/case-5.c": "9a60aaecf90627905505358ce4b1fa4a38fb28c4f6cf1defe1a55f2c1c8f6697",
+    "longest_line/reference.c": "9a60aaecf90627905505358ce4b1fa4a38fb28c4f6cf1defe1a55f2c1c8f6697",
+    "matrix_transpose/case-1.c": "3043ff1628464c15af62561ff54d6aaad0b264ab32b8df9972255f5a1c5a050f",
+    "matrix_transpose/case-2.c": "f93fbf2d0634b4d5adea5ba10ab76a959f27905f54ecd69e1fbf2013a7429056",
+    "matrix_transpose/case-3.c": "b45027262f6b9b6c9783732b6734409f9ae8fd04164c1d7420fe8bc5dc9c9d28",
+    "matrix_transpose/case-4.c": "85d079480f28140d905e43bbcb1d725ee4c1bd645e963e5cfcbd28379f6c41f9",
+    "matrix_transpose/case-5.c": "3a5aa6e0989b29a7d32547ecb37da246176b630b63f0a961a9d387787e1864c4",
+    "matrix_transpose/reference.c": "3a5aa6e0989b29a7d32547ecb37da246176b630b63f0a961a9d387787e1864c4",
+    "merge_intervals/case-1.c": "893960efff92626df4babff8bc7c3a42a092caf2dd6f0c827736fe176eac4cc0",
+    "merge_intervals/case-2.c": "686e27b0214e78e077060ce77ca71d4e9fa241710cf870b7bebdb75fe8dc74ea",
+    "merge_intervals/case-3.c": "b926282a8757d7ed7985e85245751fa86323da002c639435fed5c3375e80d7d7",
+    "merge_intervals/case-4.c": "4b88260d033e865dce7d3cb784bf16c163a4fd03c48dd5b771e220decec09653",
+    "merge_intervals/case-5.c": "afcc501a03803ea3c670895bddf67fa9ffa977bb2d13e93b977f66666cc0b28c",
+    "merge_intervals/reference.c": "afcc501a03803ea3c670895bddf67fa9ffa977bb2d13e93b977f66666cc0b28c",
+    "paragraph_count/case-1.c": "103a576f91622545574c620c765747198653bdcd8fd3bc2c23faa93fc91ba416",
+    "paragraph_count/case-2.c": "5bc0d2109253552621b1eb97da4a699e3ffecc0e4c51ef6735abf9a8b296bb95",
+    "paragraph_count/case-3.c": "57394d03f45405a0df015e3e0777a7d7847037b0598c2e093cc3b3428c1f786d",
+    "paragraph_count/case-4.c": "4fbc607e82cae272e9f69e7aa47825d1721a46df18c3fdd2b7d6ad8b42be07f6",
+    "paragraph_count/case-5.c": "7eaa09cdb7cdcec7acc110f3dc08dc28db4d670ec38387530e4f8f9f347812cb",
+    "paragraph_count/reference.c": "7eaa09cdb7cdcec7acc110f3dc08dc28db4d670ec38387530e4f8f9f347812cb",
+    "run_length/case-1.c": "3fedcf20a530e4826f47e5fef35d835c3801427bff42384e7de0ed9fdbf5a40e",
+    "run_length/case-2.c": "d0df324b3571b4cd4618d60c3acb4b6c756246aacb66b135b81a3c255a8773c5",
+    "run_length/case-3.c": "de766a41a5dfa4e56682fbbd92673336a6ef67dc41ddce02c9b4c744844408de",
+    "run_length/case-4.c": "05338a55b29ed1792045968dadab18bbf1f19ac5434b92dc7e4a09ab2e084d51",
+    "run_length/case-5.c": "6120c6121d08a3c80fee2a7768e94fa2a1d0855f38751a0689eaa7219e44012d",
+    "run_length/reference.c": "6120c6121d08a3c80fee2a7768e94fa2a1d0855f38751a0689eaa7219e44012d",
+    "unique_words/case-1.c": "b9cc5e90a9c059248749b1e628637b385da6f504fdfdbc70d31ef843844d6a10",
+    "unique_words/case-2.c": "225bcc3f20e15026052c4c5798944756f2cda87cd5514531776795ef346433b8",
+    "unique_words/case-3.c": "0bd0088e6b0a91c585ba0beb73a46712b408550ada5200b03f627265cd85a547",
+    "unique_words/case-4.c": "caff669c122b92d5431f981ea66bd33daf147de03147908a78948a4353f0d5ed",
+    "unique_words/case-5.c": "e583fcd40ab0a733555f3535e1ed70ab95c50d0c2d7b0b4af4ea6797af41d7f3",
+    "unique_words/reference.c": "e583fcd40ab0a733555f3535e1ed70ab95c50d0c2d7b0b4af4ea6797af41d7f3",
+    "word_count/case-1.c": "e863790f78730df2d37143caecd32b2b108e73c5334145bf2c07853f391bd12d",
+    "word_count/case-2.c": "476aa250190bae1908d43c9c3dc1c6ed1c0e3ed9465f52de805c5af347c45df5",
+    "word_count/case-3.c": "478412784739755cdedddefbc1f87c2af9df5fa6e70143d0856d01930d0b7909",
+    "word_count/case-4.c": "8616f11f839fa0a391606f978a1e085088ecd0c1a74b2515b42da13625d602f6",
+    "word_count/case-5.c": "bf3babf59b2a67374daefeb65822c7add69c6d84de69a76fb5c47cb43ae761d7",
+    "word_count/reference.c": "bf3babf59b2a67374daefeb65822c7add69c6d84de69a76fb5c47cb43ae761d7"
+  },
+  "scope": "自编文件处理任务；共享标准I/O样板，算法家族及其所有变体整体划分；没有真实学生参与。"
+}

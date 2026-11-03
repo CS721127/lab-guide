@@ -1,0 +1,3062 @@
+[
+  {
+    "id": "line_count-1",
+    "family": "line_count",
+    "split": "development",
+    "title": "统计逻辑行",
+    "task": "从输入文件统计行数。只有 LF 分隔行；空文件0行，末尾有内容但无LF也算一行。输出 lines=N 换行。",
+    "materials": [
+      {
+        "id": "line_count-notes",
+        "version": "1",
+        "content": "用读取返回值判断EOF。换行符结束一行，EOF前尚未结束的非空内容也形成一行；CR不单独分行。"
+      }
+    ],
+    "code_path": "line_count/case-1.c",
+    "code_sha256": "f4dc445c6e25500d4872d50b473b131d2d1d06208ba2e1b6bb4d80a4d346e2ad",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "lines=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a\n",
+        "expected_stdout": "lines=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "a",
+        "expected_stdout": "lines=1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a\n\nb",
+        "expected_stdout": "lines=3\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "中文\r\n末尾",
+        "expected_stdout": "lines=2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "line_count:mutation-1",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "line_count-2",
+    "family": "line_count",
+    "split": "development",
+    "title": "统计逻辑行",
+    "task": "从输入文件统计行数。只有 LF 分隔行；空文件0行，末尾有内容但无LF也算一行。输出 lines=N 换行。",
+    "materials": [
+      {
+        "id": "line_count-notes",
+        "version": "1",
+        "content": "用读取返回值判断EOF。换行符结束一行，EOF前尚未结束的非空内容也形成一行；CR不单独分行。"
+      }
+    ],
+    "code_path": "line_count/case-2.c",
+    "code_sha256": "d1c8cedda5f69f0f70845ebd442e99594a75b4a6061c0a22adcde06446def7f3",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "lines=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a\n",
+        "expected_stdout": "lines=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "a",
+        "expected_stdout": "lines=1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a\n\nb",
+        "expected_stdout": "lines=3\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "中文\r\n末尾",
+        "expected_stdout": "lines=2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "line_count:mutation-2",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "line_count-3",
+    "family": "line_count",
+    "split": "development",
+    "title": "统计逻辑行",
+    "task": "从输入文件统计行数。只有 LF 分隔行；空文件0行，末尾有内容但无LF也算一行。输出 lines=N 换行。",
+    "materials": [
+      {
+        "id": "line_count-notes",
+        "version": "1",
+        "content": "用读取返回值判断EOF。换行符结束一行，EOF前尚未结束的非空内容也形成一行；CR不单独分行。"
+      }
+    ],
+    "code_path": "line_count/case-3.c",
+    "code_sha256": "6f9832f9857b6121863a31bc4707d9f45677f1447aa8a7662cf8f238bcfd83ea",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "lines=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a\n",
+        "expected_stdout": "lines=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "a",
+        "expected_stdout": "lines=1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a\n\nb",
+        "expected_stdout": "lines=3\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "中文\r\n末尾",
+        "expected_stdout": "lines=2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "line_count:mutation-3",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "line_count-4",
+    "family": "line_count",
+    "split": "development",
+    "title": "统计逻辑行",
+    "task": "从输入文件统计行数。只有 LF 分隔行；空文件0行，末尾有内容但无LF也算一行。输出 lines=N 换行。",
+    "materials": [
+      {
+        "id": "line_count-notes",
+        "version": "1",
+        "content": "用读取返回值判断EOF。换行符结束一行，EOF前尚未结束的非空内容也形成一行；CR不单独分行。"
+      }
+    ],
+    "code_path": "line_count/case-4.c",
+    "code_sha256": "aa5dc9849e8394ed80d3e4bcaf80e396352cd374cd916b8d9a901f684d3dc30b",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "lines=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a\n",
+        "expected_stdout": "lines=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "a",
+        "expected_stdout": "lines=1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a\n\nb",
+        "expected_stdout": "lines=3\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "中文\r\n末尾",
+        "expected_stdout": "lines=2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "line_count:mutation-4",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "line_count-5",
+    "family": "line_count",
+    "split": "development",
+    "title": "统计逻辑行",
+    "task": "从输入文件统计行数。只有 LF 分隔行；空文件0行，末尾有内容但无LF也算一行。输出 lines=N 换行。",
+    "materials": [
+      {
+        "id": "line_count-notes",
+        "version": "1",
+        "content": "用读取返回值判断EOF。换行符结束一行，EOF前尚未结束的非空内容也形成一行；CR不单独分行。"
+      }
+    ],
+    "code_path": "line_count/case-5.c",
+    "code_sha256": "88e8da7cd3d781ecbe23d3c26dd5e72ff7687c0df3d4503b0d964bdc3af9499a",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "lines=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a\n",
+        "expected_stdout": "lines=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "a",
+        "expected_stdout": "lines=1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a\n\nb",
+        "expected_stdout": "lines=3\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "中文\r\n末尾",
+        "expected_stdout": "lines=2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "correct_boundary",
+    "failure_tag": "none",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "word_count-1",
+    "family": "word_count",
+    "split": "development",
+    "title": "统计空白分隔的词",
+    "task": "输入为ASCII文本。词是由ASCII空白分隔的非空连续片段。输出 words=N 换行。",
+    "materials": [
+      {
+        "id": "word_count-notes",
+        "version": "1",
+        "content": "词数由从空白区进入非空白区的转换决定，不能把空格数当成词数；制表符和换行也是空白。"
+      }
+    ],
+    "code_path": "word_count/case-1.c",
+    "code_sha256": "e863790f78730df2d37143caecd32b2b108e73c5334145bf2c07853f391bd12d",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "words=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a b",
+        "expected_stdout": "words=2\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "\talpha\nbeta\t",
+        "expected_stdout": "words=2\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "one",
+        "expected_stdout": "words=1\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "   a  b\n\nc  ",
+        "expected_stdout": "words=3\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "word_count:mutation-1",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "word_count-2",
+    "family": "word_count",
+    "split": "development",
+    "title": "统计空白分隔的词",
+    "task": "输入为ASCII文本。词是由ASCII空白分隔的非空连续片段。输出 words=N 换行。",
+    "materials": [
+      {
+        "id": "word_count-notes",
+        "version": "1",
+        "content": "词数由从空白区进入非空白区的转换决定，不能把空格数当成词数；制表符和换行也是空白。"
+      }
+    ],
+    "code_path": "word_count/case-2.c",
+    "code_sha256": "476aa250190bae1908d43c9c3dc1c6ed1c0e3ed9465f52de805c5af347c45df5",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "words=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a b",
+        "expected_stdout": "words=2\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "\talpha\nbeta\t",
+        "expected_stdout": "words=2\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "one",
+        "expected_stdout": "words=1\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "   a  b\n\nc  ",
+        "expected_stdout": "words=3\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "word_count:mutation-2",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "word_count-3",
+    "family": "word_count",
+    "split": "development",
+    "title": "统计空白分隔的词",
+    "task": "输入为ASCII文本。词是由ASCII空白分隔的非空连续片段。输出 words=N 换行。",
+    "materials": [
+      {
+        "id": "word_count-notes",
+        "version": "1",
+        "content": "词数由从空白区进入非空白区的转换决定，不能把空格数当成词数；制表符和换行也是空白。"
+      }
+    ],
+    "code_path": "word_count/case-3.c",
+    "code_sha256": "478412784739755cdedddefbc1f87c2af9df5fa6e70143d0856d01930d0b7909",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "words=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a b",
+        "expected_stdout": "words=2\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "\talpha\nbeta\t",
+        "expected_stdout": "words=2\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "one",
+        "expected_stdout": "words=1\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "   a  b\n\nc  ",
+        "expected_stdout": "words=3\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "word_count:mutation-3",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "word_count-4",
+    "family": "word_count",
+    "split": "development",
+    "title": "统计空白分隔的词",
+    "task": "输入为ASCII文本。词是由ASCII空白分隔的非空连续片段。输出 words=N 换行。",
+    "materials": [
+      {
+        "id": "word_count-notes",
+        "version": "1",
+        "content": "词数由从空白区进入非空白区的转换决定，不能把空格数当成词数；制表符和换行也是空白。"
+      }
+    ],
+    "code_path": "word_count/case-4.c",
+    "code_sha256": "8616f11f839fa0a391606f978a1e085088ecd0c1a74b2515b42da13625d602f6",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "words=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a b",
+        "expected_stdout": "words=2\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "\talpha\nbeta\t",
+        "expected_stdout": "words=2\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "one",
+        "expected_stdout": "words=1\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "   a  b\n\nc  ",
+        "expected_stdout": "words=3\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "word_count:mutation-4",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "word_count-5",
+    "family": "word_count",
+    "split": "development",
+    "title": "统计空白分隔的词",
+    "task": "输入为ASCII文本。词是由ASCII空白分隔的非空连续片段。输出 words=N 换行。",
+    "materials": [
+      {
+        "id": "word_count-notes",
+        "version": "1",
+        "content": "词数由从空白区进入非空白区的转换决定，不能把空格数当成词数；制表符和换行也是空白。"
+      }
+    ],
+    "code_path": "word_count/case-5.c",
+    "code_sha256": "bf3babf59b2a67374daefeb65822c7add69c6d84de69a76fb5c47cb43ae761d7",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "words=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a b",
+        "expected_stdout": "words=2\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "\talpha\nbeta\t",
+        "expected_stdout": "words=2\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "one",
+        "expected_stdout": "words=1\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "   a  b\n\nc  ",
+        "expected_stdout": "words=3\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "correct_boundary",
+    "failure_tag": "none",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "longest_line-1",
+    "family": "longest_line",
+    "split": "development",
+    "title": "最长行的字节长度",
+    "task": "LF为分隔符且不计入长度，其他字节计入。输出 max=N 换行；空文件输出0。",
+    "materials": [
+      {
+        "id": "longest_line-notes",
+        "version": "1",
+        "content": "当前行长度和已结束行的最大值是两个状态。遇LF更新最大值并清零，EOF也需要检查尚未结束的行。"
+      }
+    ],
+    "code_path": "longest_line/case-1.c",
+    "code_sha256": "771cfaf9cbb14ce926f95b777aa4c58f260553e4a83b01cc96206f5ca44cbdfd",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "max=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "abc\nx\n",
+        "expected_stdout": "max=3\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "last-is-longer",
+        "expected_stdout": "max=14\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "\r\r\n",
+        "expected_stdout": "max=2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "a\n\n12345",
+        "expected_stdout": "max=5\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "longest_line:mutation-1",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "longest_line-2",
+    "family": "longest_line",
+    "split": "development",
+    "title": "最长行的字节长度",
+    "task": "LF为分隔符且不计入长度，其他字节计入。输出 max=N 换行；空文件输出0。",
+    "materials": [
+      {
+        "id": "longest_line-notes",
+        "version": "1",
+        "content": "当前行长度和已结束行的最大值是两个状态。遇LF更新最大值并清零，EOF也需要检查尚未结束的行。"
+      }
+    ],
+    "code_path": "longest_line/case-2.c",
+    "code_sha256": "4777f484ec517f921f07a5eaf4fbc85fbe3eb69bc1fd75cb1f099605edbe3193",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "max=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "abc\nx\n",
+        "expected_stdout": "max=3\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "last-is-longer",
+        "expected_stdout": "max=14\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "\r\r\n",
+        "expected_stdout": "max=2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "a\n\n12345",
+        "expected_stdout": "max=5\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "longest_line:mutation-2",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "longest_line-3",
+    "family": "longest_line",
+    "split": "development",
+    "title": "最长行的字节长度",
+    "task": "LF为分隔符且不计入长度，其他字节计入。输出 max=N 换行；空文件输出0。",
+    "materials": [
+      {
+        "id": "longest_line-notes",
+        "version": "1",
+        "content": "当前行长度和已结束行的最大值是两个状态。遇LF更新最大值并清零，EOF也需要检查尚未结束的行。"
+      }
+    ],
+    "code_path": "longest_line/case-3.c",
+    "code_sha256": "eac8e5f149e6b176a4c05b3141118e61eacd47831da854ddbd655b97bf2ae7c5",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "max=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "abc\nx\n",
+        "expected_stdout": "max=3\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "last-is-longer",
+        "expected_stdout": "max=14\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "\r\r\n",
+        "expected_stdout": "max=2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "a\n\n12345",
+        "expected_stdout": "max=5\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "longest_line:mutation-3",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "longest_line-4",
+    "family": "longest_line",
+    "split": "development",
+    "title": "最长行的字节长度",
+    "task": "LF为分隔符且不计入长度，其他字节计入。输出 max=N 换行；空文件输出0。",
+    "materials": [
+      {
+        "id": "longest_line-notes",
+        "version": "1",
+        "content": "当前行长度和已结束行的最大值是两个状态。遇LF更新最大值并清零，EOF也需要检查尚未结束的行。"
+      }
+    ],
+    "code_path": "longest_line/case-4.c",
+    "code_sha256": "74204aeb3fe5150332798a91e3878fe384618cb187e4cf3dd88a94a4aa14911d",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "max=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "abc\nx\n",
+        "expected_stdout": "max=3\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "last-is-longer",
+        "expected_stdout": "max=14\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "\r\r\n",
+        "expected_stdout": "max=2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "a\n\n12345",
+        "expected_stdout": "max=5\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "longest_line:mutation-4",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "longest_line-5",
+    "family": "longest_line",
+    "split": "development",
+    "title": "最长行的字节长度",
+    "task": "LF为分隔符且不计入长度，其他字节计入。输出 max=N 换行；空文件输出0。",
+    "materials": [
+      {
+        "id": "longest_line-notes",
+        "version": "1",
+        "content": "当前行长度和已结束行的最大值是两个状态。遇LF更新最大值并清零，EOF也需要检查尚未结束的行。"
+      }
+    ],
+    "code_path": "longest_line/case-5.c",
+    "code_sha256": "9a60aaecf90627905505358ce4b1fa4a38fb28c4f6cf1defe1a55f2c1c8f6697",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "max=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "abc\nx\n",
+        "expected_stdout": "max=3\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "last-is-longer",
+        "expected_stdout": "max=14\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "\r\r\n",
+        "expected_stdout": "max=2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "a\n\n12345",
+        "expected_stdout": "max=5\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "correct_boundary",
+    "failure_tag": "none",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "digit_histogram-1",
+    "family": "digit_histogram",
+    "split": "development",
+    "title": "数字字符直方图",
+    "task": "统计ASCII字符0到9出现次数，逐行输出 digit:count，顺序0到9。其他字节忽略。",
+    "materials": [
+      {
+        "id": "digit_histogram-notes",
+        "version": "1",
+        "content": "数字字符需先验证范围，再映射到0到9的数组下标。直方图输出必须包含出现0次的类别。"
+      }
+    ],
+    "code_path": "digit_histogram/case-1.c",
+    "code_sha256": "72f337fc64ce5723d980b58f837da938e74e18b82a39645bcf02ae6cc656c667",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "0:0\n1:0\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "0123456789",
+        "expected_stdout": "0:1\n1:1\n2:1\n3:1\n4:1\n5:1\n6:1\n7:1\n8:1\n9:1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "a9z9",
+        "expected_stdout": "0:0\n1:0\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:2\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "100",
+        "expected_stdout": "0:2\n1:1\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:0\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "987 222\n0",
+        "expected_stdout": "0:1\n1:0\n2:3\n3:0\n4:0\n5:0\n6:0\n7:1\n8:1\n9:1\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "digit_histogram:mutation-1",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "digit_histogram-2",
+    "family": "digit_histogram",
+    "split": "development",
+    "title": "数字字符直方图",
+    "task": "统计ASCII字符0到9出现次数，逐行输出 digit:count，顺序0到9。其他字节忽略。",
+    "materials": [
+      {
+        "id": "digit_histogram-notes",
+        "version": "1",
+        "content": "数字字符需先验证范围，再映射到0到9的数组下标。直方图输出必须包含出现0次的类别。"
+      }
+    ],
+    "code_path": "digit_histogram/case-2.c",
+    "code_sha256": "5f960eaa073135a3356f5f5e8f5749928e3d420d2305afe8b3f474ab2b2b4e5b",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "0:0\n1:0\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "0123456789",
+        "expected_stdout": "0:1\n1:1\n2:1\n3:1\n4:1\n5:1\n6:1\n7:1\n8:1\n9:1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "a9z9",
+        "expected_stdout": "0:0\n1:0\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:2\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "100",
+        "expected_stdout": "0:2\n1:1\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:0\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "987 222\n0",
+        "expected_stdout": "0:1\n1:0\n2:3\n3:0\n4:0\n5:0\n6:0\n7:1\n8:1\n9:1\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "digit_histogram:mutation-2",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "digit_histogram-3",
+    "family": "digit_histogram",
+    "split": "development",
+    "title": "数字字符直方图",
+    "task": "统计ASCII字符0到9出现次数，逐行输出 digit:count，顺序0到9。其他字节忽略。",
+    "materials": [
+      {
+        "id": "digit_histogram-notes",
+        "version": "1",
+        "content": "数字字符需先验证范围，再映射到0到9的数组下标。直方图输出必须包含出现0次的类别。"
+      }
+    ],
+    "code_path": "digit_histogram/case-3.c",
+    "code_sha256": "3637f4a07a4a0846e95233458868506c5620d33fe982f63ba37d3ccd7b04e9d2",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "0:0\n1:0\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "0123456789",
+        "expected_stdout": "0:1\n1:1\n2:1\n3:1\n4:1\n5:1\n6:1\n7:1\n8:1\n9:1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "a9z9",
+        "expected_stdout": "0:0\n1:0\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:2\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "100",
+        "expected_stdout": "0:2\n1:1\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:0\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "987 222\n0",
+        "expected_stdout": "0:1\n1:0\n2:3\n3:0\n4:0\n5:0\n6:0\n7:1\n8:1\n9:1\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "digit_histogram:mutation-3",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "digit_histogram-4",
+    "family": "digit_histogram",
+    "split": "development",
+    "title": "数字字符直方图",
+    "task": "统计ASCII字符0到9出现次数，逐行输出 digit:count，顺序0到9。其他字节忽略。",
+    "materials": [
+      {
+        "id": "digit_histogram-notes",
+        "version": "1",
+        "content": "数字字符需先验证范围，再映射到0到9的数组下标。直方图输出必须包含出现0次的类别。"
+      }
+    ],
+    "code_path": "digit_histogram/case-4.c",
+    "code_sha256": "86f540e9998de33ccc1459acceaf306173986cedec13ad120c1ff1264eb19d5a",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "0:0\n1:0\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "0123456789",
+        "expected_stdout": "0:1\n1:1\n2:1\n3:1\n4:1\n5:1\n6:1\n7:1\n8:1\n9:1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "a9z9",
+        "expected_stdout": "0:0\n1:0\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:2\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "100",
+        "expected_stdout": "0:2\n1:1\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:0\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "987 222\n0",
+        "expected_stdout": "0:1\n1:0\n2:3\n3:0\n4:0\n5:0\n6:0\n7:1\n8:1\n9:1\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "digit_histogram:mutation-4",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "digit_histogram-5",
+    "family": "digit_histogram",
+    "split": "development",
+    "title": "数字字符直方图",
+    "task": "统计ASCII字符0到9出现次数，逐行输出 digit:count，顺序0到9。其他字节忽略。",
+    "materials": [
+      {
+        "id": "digit_histogram-notes",
+        "version": "1",
+        "content": "数字字符需先验证范围，再映射到0到9的数组下标。直方图输出必须包含出现0次的类别。"
+      }
+    ],
+    "code_path": "digit_histogram/case-5.c",
+    "code_sha256": "0129f21de70696febbeaa4d7a7ec7b941993f4dc40dcfcd3e2c2d4433a421d6a",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "0:0\n1:0\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "0123456789",
+        "expected_stdout": "0:1\n1:1\n2:1\n3:1\n4:1\n5:1\n6:1\n7:1\n8:1\n9:1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "a9z9",
+        "expected_stdout": "0:0\n1:0\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:2\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "100",
+        "expected_stdout": "0:2\n1:1\n2:0\n3:0\n4:0\n5:0\n6:0\n7:0\n8:0\n9:0\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "987 222\n0",
+        "expected_stdout": "0:1\n1:0\n2:3\n3:0\n4:0\n5:0\n6:0\n7:1\n8:1\n9:1\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "correct_boundary",
+    "failure_tag": "none",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "ascii_upper-1",
+    "family": "ascii_upper",
+    "split": "development",
+    "title": "将小写字母转为大写",
+    "task": "逐字节复制输入，只把ASCII a到z转成A到Z，其他字节保持。输出不附加额外换行。",
+    "materials": [
+      {
+        "id": "ascii_upper-notes",
+        "version": "1",
+        "content": "ASCII小写和大写相差固定偏移，只能在已验证的小写范围内应用转换；文件复制不能在第一行结束。"
+      }
+    ],
+    "code_path": "ascii_upper/case-1.c",
+    "code_sha256": "12ef6bb204b6eb89b005ca4fb69bb62009ea9d2303f1d4ffe669c2ab2e883fc8",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "abcXYZ1",
+        "expected_stdout": "ABCXYZ1"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "zoo",
+        "expected_stdout": "ZOO"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a\nb",
+        "expected_stdout": "A\nB"
+      },
+      {
+        "name": "input_5",
+        "input_file": "z9\nMixed CASE!",
+        "expected_stdout": "Z9\nMIXED CASE!"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "ascii_upper:mutation-1",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "ascii_upper-2",
+    "family": "ascii_upper",
+    "split": "development",
+    "title": "将小写字母转为大写",
+    "task": "逐字节复制输入，只把ASCII a到z转成A到Z，其他字节保持。输出不附加额外换行。",
+    "materials": [
+      {
+        "id": "ascii_upper-notes",
+        "version": "1",
+        "content": "ASCII小写和大写相差固定偏移，只能在已验证的小写范围内应用转换；文件复制不能在第一行结束。"
+      }
+    ],
+    "code_path": "ascii_upper/case-2.c",
+    "code_sha256": "10459514f6f96e5135165ae470c1c7fef84aa9d2ec6cf3529da261d3579f453c",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "abcXYZ1",
+        "expected_stdout": "ABCXYZ1"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "zoo",
+        "expected_stdout": "ZOO"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a\nb",
+        "expected_stdout": "A\nB"
+      },
+      {
+        "name": "input_5",
+        "input_file": "z9\nMixed CASE!",
+        "expected_stdout": "Z9\nMIXED CASE!"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "ascii_upper:mutation-2",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "ascii_upper-3",
+    "family": "ascii_upper",
+    "split": "development",
+    "title": "将小写字母转为大写",
+    "task": "逐字节复制输入，只把ASCII a到z转成A到Z，其他字节保持。输出不附加额外换行。",
+    "materials": [
+      {
+        "id": "ascii_upper-notes",
+        "version": "1",
+        "content": "ASCII小写和大写相差固定偏移，只能在已验证的小写范围内应用转换；文件复制不能在第一行结束。"
+      }
+    ],
+    "code_path": "ascii_upper/case-3.c",
+    "code_sha256": "e3f146188e612254dd5ba5ba2e01f3bf426b1169489531e5ca964f8bfcc212aa",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "abcXYZ1",
+        "expected_stdout": "ABCXYZ1"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "zoo",
+        "expected_stdout": "ZOO"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a\nb",
+        "expected_stdout": "A\nB"
+      },
+      {
+        "name": "input_5",
+        "input_file": "z9\nMixed CASE!",
+        "expected_stdout": "Z9\nMIXED CASE!"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "ascii_upper:mutation-3",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "ascii_upper-4",
+    "family": "ascii_upper",
+    "split": "development",
+    "title": "将小写字母转为大写",
+    "task": "逐字节复制输入，只把ASCII a到z转成A到Z，其他字节保持。输出不附加额外换行。",
+    "materials": [
+      {
+        "id": "ascii_upper-notes",
+        "version": "1",
+        "content": "ASCII小写和大写相差固定偏移，只能在已验证的小写范围内应用转换；文件复制不能在第一行结束。"
+      }
+    ],
+    "code_path": "ascii_upper/case-4.c",
+    "code_sha256": "9de2efc9de49f111574c127adee439359e7b42b3039c7eec0a7af810e6822129",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "abcXYZ1",
+        "expected_stdout": "ABCXYZ1"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "zoo",
+        "expected_stdout": "ZOO"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a\nb",
+        "expected_stdout": "A\nB"
+      },
+      {
+        "name": "input_5",
+        "input_file": "z9\nMixed CASE!",
+        "expected_stdout": "Z9\nMIXED CASE!"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "ascii_upper:mutation-4",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "ascii_upper-5",
+    "family": "ascii_upper",
+    "split": "development",
+    "title": "将小写字母转为大写",
+    "task": "逐字节复制输入，只把ASCII a到z转成A到Z，其他字节保持。输出不附加额外换行。",
+    "materials": [
+      {
+        "id": "ascii_upper-notes",
+        "version": "1",
+        "content": "ASCII小写和大写相差固定偏移，只能在已验证的小写范围内应用转换；文件复制不能在第一行结束。"
+      }
+    ],
+    "code_path": "ascii_upper/case-5.c",
+    "code_sha256": "d0778648e73cc9ad6824bffeb4d716302e076647f3a9273d1581be38a420177f",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "abcXYZ1",
+        "expected_stdout": "ABCXYZ1"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "zoo",
+        "expected_stdout": "ZOO"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a\nb",
+        "expected_stdout": "A\nB"
+      },
+      {
+        "name": "input_5",
+        "input_file": "z9\nMixed CASE!",
+        "expected_stdout": "Z9\nMIXED CASE!"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "correct_boundary",
+    "failure_tag": "none",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "paragraph_count-1",
+    "family": "paragraph_count",
+    "split": "development",
+    "title": "统计由空行分隔的段落",
+    "task": "LF分行；完全没有字节的行是空行，只有空格的行仍非空。连续非空行组成一个段落。输出 paragraphs=N 换行。",
+    "materials": [
+      {
+        "id": "paragraph_count-notes",
+        "version": "1",
+        "content": "需要分别记录当前行是否非空、是否已经处于段落。空行结束段落；同一段落的多行不能重复计数。"
+      }
+    ],
+    "code_path": "paragraph_count/case-1.c",
+    "code_sha256": "103a576f91622545574c620c765747198653bdcd8fd3bc2c23faa93fc91ba416",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "paragraphs=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a\nb\n",
+        "expected_stdout": "paragraphs=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "last",
+        "expected_stdout": "paragraphs=1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": " \n\nnext",
+        "expected_stdout": "paragraphs=2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "\nfirst\n\nsecond\nline",
+        "expected_stdout": "paragraphs=2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "paragraph_count:mutation-1",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "paragraph_count-2",
+    "family": "paragraph_count",
+    "split": "development",
+    "title": "统计由空行分隔的段落",
+    "task": "LF分行；完全没有字节的行是空行，只有空格的行仍非空。连续非空行组成一个段落。输出 paragraphs=N 换行。",
+    "materials": [
+      {
+        "id": "paragraph_count-notes",
+        "version": "1",
+        "content": "需要分别记录当前行是否非空、是否已经处于段落。空行结束段落；同一段落的多行不能重复计数。"
+      }
+    ],
+    "code_path": "paragraph_count/case-2.c",
+    "code_sha256": "5bc0d2109253552621b1eb97da4a699e3ffecc0e4c51ef6735abf9a8b296bb95",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "paragraphs=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a\nb\n",
+        "expected_stdout": "paragraphs=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "last",
+        "expected_stdout": "paragraphs=1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": " \n\nnext",
+        "expected_stdout": "paragraphs=2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "\nfirst\n\nsecond\nline",
+        "expected_stdout": "paragraphs=2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "paragraph_count:mutation-2",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "paragraph_count-3",
+    "family": "paragraph_count",
+    "split": "development",
+    "title": "统计由空行分隔的段落",
+    "task": "LF分行；完全没有字节的行是空行，只有空格的行仍非空。连续非空行组成一个段落。输出 paragraphs=N 换行。",
+    "materials": [
+      {
+        "id": "paragraph_count-notes",
+        "version": "1",
+        "content": "需要分别记录当前行是否非空、是否已经处于段落。空行结束段落；同一段落的多行不能重复计数。"
+      }
+    ],
+    "code_path": "paragraph_count/case-3.c",
+    "code_sha256": "57394d03f45405a0df015e3e0777a7d7847037b0598c2e093cc3b3428c1f786d",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "paragraphs=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a\nb\n",
+        "expected_stdout": "paragraphs=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "last",
+        "expected_stdout": "paragraphs=1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": " \n\nnext",
+        "expected_stdout": "paragraphs=2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "\nfirst\n\nsecond\nline",
+        "expected_stdout": "paragraphs=2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "paragraph_count:mutation-3",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "paragraph_count-4",
+    "family": "paragraph_count",
+    "split": "development",
+    "title": "统计由空行分隔的段落",
+    "task": "LF分行；完全没有字节的行是空行，只有空格的行仍非空。连续非空行组成一个段落。输出 paragraphs=N 换行。",
+    "materials": [
+      {
+        "id": "paragraph_count-notes",
+        "version": "1",
+        "content": "需要分别记录当前行是否非空、是否已经处于段落。空行结束段落；同一段落的多行不能重复计数。"
+      }
+    ],
+    "code_path": "paragraph_count/case-4.c",
+    "code_sha256": "4fbc607e82cae272e9f69e7aa47825d1721a46df18c3fdd2b7d6ad8b42be07f6",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "paragraphs=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a\nb\n",
+        "expected_stdout": "paragraphs=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "last",
+        "expected_stdout": "paragraphs=1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": " \n\nnext",
+        "expected_stdout": "paragraphs=2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "\nfirst\n\nsecond\nline",
+        "expected_stdout": "paragraphs=2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "paragraph_count:mutation-4",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "paragraph_count-5",
+    "family": "paragraph_count",
+    "split": "development",
+    "title": "统计由空行分隔的段落",
+    "task": "LF分行；完全没有字节的行是空行，只有空格的行仍非空。连续非空行组成一个段落。输出 paragraphs=N 换行。",
+    "materials": [
+      {
+        "id": "paragraph_count-notes",
+        "version": "1",
+        "content": "需要分别记录当前行是否非空、是否已经处于段落。空行结束段落；同一段落的多行不能重复计数。"
+      }
+    ],
+    "code_path": "paragraph_count/case-5.c",
+    "code_sha256": "7eaa09cdb7cdcec7acc110f3dc08dc28db4d670ec38387530e4f8f9f347812cb",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "paragraphs=0\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "a\nb\n",
+        "expected_stdout": "paragraphs=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "last",
+        "expected_stdout": "paragraphs=1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": " \n\nnext",
+        "expected_stdout": "paragraphs=2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "\nfirst\n\nsecond\nline",
+        "expected_stdout": "paragraphs=2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "correct_boundary",
+    "failure_tag": "none",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "integer_sort-1",
+    "family": "integer_sort",
+    "split": "validation",
+    "title": "排序有符号整数",
+    "task": "读取最多64个绝对值不超过100000的空白分隔整数，升序输出，每个数一行。空文件无输出。",
+    "materials": [
+      {
+        "id": "integer_sort-notes",
+        "version": "1",
+        "content": "排序比较器必须符合升序关系；读取数量决定排序和输出范围，不应使用数组容量替代实际数量。"
+      }
+    ],
+    "code_path": "integer_sort/case-1.c",
+    "code_sha256": "0ff175847d500a7bfd33a4c069a81bc1f446bb9a2636d7e9d339fafee8499e15",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "3 1 2",
+        "expected_stdout": "1\n2\n3\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "8 -4 9 0 2",
+        "expected_stdout": "-4\n0\n2\n8\n9\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "4 3 2 1",
+        "expected_stdout": "1\n2\n3\n4\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "-10 -10 0 7",
+        "expected_stdout": "-10\n-10\n0\n7\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "integer_sort:mutation-1",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "integer_sort-2",
+    "family": "integer_sort",
+    "split": "validation",
+    "title": "排序有符号整数",
+    "task": "读取最多64个绝对值不超过100000的空白分隔整数，升序输出，每个数一行。空文件无输出。",
+    "materials": [
+      {
+        "id": "integer_sort-notes",
+        "version": "1",
+        "content": "排序比较器必须符合升序关系；读取数量决定排序和输出范围，不应使用数组容量替代实际数量。"
+      }
+    ],
+    "code_path": "integer_sort/case-2.c",
+    "code_sha256": "cec140be166bbd45877705f1f99f4d6fd359ccb2d5d29e6a4a6ae1ecbad11c34",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "3 1 2",
+        "expected_stdout": "1\n2\n3\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "8 -4 9 0 2",
+        "expected_stdout": "-4\n0\n2\n8\n9\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "4 3 2 1",
+        "expected_stdout": "1\n2\n3\n4\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "-10 -10 0 7",
+        "expected_stdout": "-10\n-10\n0\n7\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "integer_sort:mutation-2",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "integer_sort-3",
+    "family": "integer_sort",
+    "split": "validation",
+    "title": "排序有符号整数",
+    "task": "读取最多64个绝对值不超过100000的空白分隔整数，升序输出，每个数一行。空文件无输出。",
+    "materials": [
+      {
+        "id": "integer_sort-notes",
+        "version": "1",
+        "content": "排序比较器必须符合升序关系；读取数量决定排序和输出范围，不应使用数组容量替代实际数量。"
+      }
+    ],
+    "code_path": "integer_sort/case-3.c",
+    "code_sha256": "fce19b655fe9d78f80105db2bceb28f3a7cd8382a3013d7c66461dd172825de9",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "3 1 2",
+        "expected_stdout": "1\n2\n3\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "8 -4 9 0 2",
+        "expected_stdout": "-4\n0\n2\n8\n9\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "4 3 2 1",
+        "expected_stdout": "1\n2\n3\n4\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "-10 -10 0 7",
+        "expected_stdout": "-10\n-10\n0\n7\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "integer_sort:mutation-3",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "integer_sort-4",
+    "family": "integer_sort",
+    "split": "validation",
+    "title": "排序有符号整数",
+    "task": "读取最多64个绝对值不超过100000的空白分隔整数，升序输出，每个数一行。空文件无输出。",
+    "materials": [
+      {
+        "id": "integer_sort-notes",
+        "version": "1",
+        "content": "排序比较器必须符合升序关系；读取数量决定排序和输出范围，不应使用数组容量替代实际数量。"
+      }
+    ],
+    "code_path": "integer_sort/case-4.c",
+    "code_sha256": "96664e26504a7cb11f81aa9ad944eff03766f801378ce2bd35315be8d7acbb6f",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "3 1 2",
+        "expected_stdout": "1\n2\n3\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "8 -4 9 0 2",
+        "expected_stdout": "-4\n0\n2\n8\n9\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "4 3 2 1",
+        "expected_stdout": "1\n2\n3\n4\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "-10 -10 0 7",
+        "expected_stdout": "-10\n-10\n0\n7\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "integer_sort:mutation-4",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "integer_sort-5",
+    "family": "integer_sort",
+    "split": "validation",
+    "title": "排序有符号整数",
+    "task": "读取最多64个绝对值不超过100000的空白分隔整数，升序输出，每个数一行。空文件无输出。",
+    "materials": [
+      {
+        "id": "integer_sort-notes",
+        "version": "1",
+        "content": "排序比较器必须符合升序关系；读取数量决定排序和输出范围，不应使用数组容量替代实际数量。"
+      }
+    ],
+    "code_path": "integer_sort/case-5.c",
+    "code_sha256": "e74eec57150052bf6f40ebcdaf7ec653e444b00d425696c2981103bc541ad0b3",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "3 1 2",
+        "expected_stdout": "1\n2\n3\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "8 -4 9 0 2",
+        "expected_stdout": "-4\n0\n2\n8\n9\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "4 3 2 1",
+        "expected_stdout": "1\n2\n3\n4\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "-10 -10 0 7",
+        "expected_stdout": "-10\n-10\n0\n7\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "correct_boundary",
+    "failure_tag": "none",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "run_length-1",
+    "family": "run_length",
+    "split": "validation",
+    "title": "游程编码",
+    "task": "输入仅含a到z且可有一个结尾LF。连续相同字母形成游程，依次输出 字母:次数 换行；空串无输出。",
+    "materials": [
+      {
+        "id": "run_length-notes",
+        "version": "1",
+        "content": "游程由字符变化分隔。读到不同字符时结束旧游程，建立计数为1的新游程；EOF仍需输出最后一段。"
+      }
+    ],
+    "code_path": "run_length/case-1.c",
+    "code_sha256": "3fedcf20a530e4826f47e5fef35d835c3801427bff42384e7de0ed9fdbf5a40e",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "aaabb",
+        "expected_stdout": "a:3\nb:2\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "z",
+        "expected_stdout": "z:1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "abbaa\n",
+        "expected_stdout": "a:1\nb:2\na:2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "kkkkkkxxy",
+        "expected_stdout": "k:6\nx:2\ny:1\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "run_length:mutation-1",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "run_length-2",
+    "family": "run_length",
+    "split": "validation",
+    "title": "游程编码",
+    "task": "输入仅含a到z且可有一个结尾LF。连续相同字母形成游程，依次输出 字母:次数 换行；空串无输出。",
+    "materials": [
+      {
+        "id": "run_length-notes",
+        "version": "1",
+        "content": "游程由字符变化分隔。读到不同字符时结束旧游程，建立计数为1的新游程；EOF仍需输出最后一段。"
+      }
+    ],
+    "code_path": "run_length/case-2.c",
+    "code_sha256": "d0df324b3571b4cd4618d60c3acb4b6c756246aacb66b135b81a3c255a8773c5",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "aaabb",
+        "expected_stdout": "a:3\nb:2\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "z",
+        "expected_stdout": "z:1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "abbaa\n",
+        "expected_stdout": "a:1\nb:2\na:2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "kkkkkkxxy",
+        "expected_stdout": "k:6\nx:2\ny:1\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "run_length:mutation-2",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "run_length-3",
+    "family": "run_length",
+    "split": "validation",
+    "title": "游程编码",
+    "task": "输入仅含a到z且可有一个结尾LF。连续相同字母形成游程，依次输出 字母:次数 换行；空串无输出。",
+    "materials": [
+      {
+        "id": "run_length-notes",
+        "version": "1",
+        "content": "游程由字符变化分隔。读到不同字符时结束旧游程，建立计数为1的新游程；EOF仍需输出最后一段。"
+      }
+    ],
+    "code_path": "run_length/case-3.c",
+    "code_sha256": "de766a41a5dfa4e56682fbbd92673336a6ef67dc41ddce02c9b4c744844408de",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "aaabb",
+        "expected_stdout": "a:3\nb:2\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "z",
+        "expected_stdout": "z:1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "abbaa\n",
+        "expected_stdout": "a:1\nb:2\na:2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "kkkkkkxxy",
+        "expected_stdout": "k:6\nx:2\ny:1\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "run_length:mutation-3",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "run_length-4",
+    "family": "run_length",
+    "split": "validation",
+    "title": "游程编码",
+    "task": "输入仅含a到z且可有一个结尾LF。连续相同字母形成游程，依次输出 字母:次数 换行；空串无输出。",
+    "materials": [
+      {
+        "id": "run_length-notes",
+        "version": "1",
+        "content": "游程由字符变化分隔。读到不同字符时结束旧游程，建立计数为1的新游程；EOF仍需输出最后一段。"
+      }
+    ],
+    "code_path": "run_length/case-4.c",
+    "code_sha256": "05338a55b29ed1792045968dadab18bbf1f19ac5434b92dc7e4a09ab2e084d51",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "aaabb",
+        "expected_stdout": "a:3\nb:2\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "z",
+        "expected_stdout": "z:1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "abbaa\n",
+        "expected_stdout": "a:1\nb:2\na:2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "kkkkkkxxy",
+        "expected_stdout": "k:6\nx:2\ny:1\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "run_length:mutation-4",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "run_length-5",
+    "family": "run_length",
+    "split": "validation",
+    "title": "游程编码",
+    "task": "输入仅含a到z且可有一个结尾LF。连续相同字母形成游程，依次输出 字母:次数 换行；空串无输出。",
+    "materials": [
+      {
+        "id": "run_length-notes",
+        "version": "1",
+        "content": "游程由字符变化分隔。读到不同字符时结束旧游程，建立计数为1的新游程；EOF仍需输出最后一段。"
+      }
+    ],
+    "code_path": "run_length/case-5.c",
+    "code_sha256": "6120c6121d08a3c80fee2a7768e94fa2a1d0855f38751a0689eaa7219e44012d",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "aaabb",
+        "expected_stdout": "a:3\nb:2\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "z",
+        "expected_stdout": "z:1\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "abbaa\n",
+        "expected_stdout": "a:1\nb:2\na:2\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "kkkkkkxxy",
+        "expected_stdout": "k:6\nx:2\ny:1\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "correct_boundary",
+    "failure_tag": "none",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "matrix_transpose-1",
+    "family": "matrix_transpose",
+    "split": "test",
+    "title": "转置小矩阵",
+    "task": "首行给出行数R和列数C（1到8），之后R*C个整数。输出转置矩阵，每行以单个空格分隔，行尾无空格并换行。",
+    "materials": [
+      {
+        "id": "matrix_transpose-notes",
+        "version": "1",
+        "content": "转置后行列角色互换。输入的第r行第c列应出现在输出第c行第r列，矩形矩阵可以揭示下标混淆。"
+      }
+    ],
+    "code_path": "matrix_transpose/case-1.c",
+    "code_sha256": "3043ff1628464c15af62561ff54d6aaad0b264ab32b8df9972255f5a1c5a050f",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "1 1\n7\n",
+        "expected_stdout": "7\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "2 2\n1 2\n3 4",
+        "expected_stdout": "1 3\n2 4\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "2 3\n1 2 3\n4 5 6",
+        "expected_stdout": "1 4\n2 5\n3 6\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "3 1\n-1\n0\n9",
+        "expected_stdout": "-1 0 9\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "1 4\n0 -2 3 3",
+        "expected_stdout": "0\n-2\n3\n3\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "matrix_transpose:mutation-1",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "matrix_transpose-2",
+    "family": "matrix_transpose",
+    "split": "test",
+    "title": "转置小矩阵",
+    "task": "首行给出行数R和列数C（1到8），之后R*C个整数。输出转置矩阵，每行以单个空格分隔，行尾无空格并换行。",
+    "materials": [
+      {
+        "id": "matrix_transpose-notes",
+        "version": "1",
+        "content": "转置后行列角色互换。输入的第r行第c列应出现在输出第c行第r列，矩形矩阵可以揭示下标混淆。"
+      }
+    ],
+    "code_path": "matrix_transpose/case-2.c",
+    "code_sha256": "f93fbf2d0634b4d5adea5ba10ab76a959f27905f54ecd69e1fbf2013a7429056",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "1 1\n7\n",
+        "expected_stdout": "7\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "2 2\n1 2\n3 4",
+        "expected_stdout": "1 3\n2 4\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "2 3\n1 2 3\n4 5 6",
+        "expected_stdout": "1 4\n2 5\n3 6\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "3 1\n-1\n0\n9",
+        "expected_stdout": "-1 0 9\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "1 4\n0 -2 3 3",
+        "expected_stdout": "0\n-2\n3\n3\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "matrix_transpose:mutation-2",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "matrix_transpose-3",
+    "family": "matrix_transpose",
+    "split": "test",
+    "title": "转置小矩阵",
+    "task": "首行给出行数R和列数C（1到8），之后R*C个整数。输出转置矩阵，每行以单个空格分隔，行尾无空格并换行。",
+    "materials": [
+      {
+        "id": "matrix_transpose-notes",
+        "version": "1",
+        "content": "转置后行列角色互换。输入的第r行第c列应出现在输出第c行第r列，矩形矩阵可以揭示下标混淆。"
+      }
+    ],
+    "code_path": "matrix_transpose/case-3.c",
+    "code_sha256": "b45027262f6b9b6c9783732b6734409f9ae8fd04164c1d7420fe8bc5dc9c9d28",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "1 1\n7\n",
+        "expected_stdout": "7\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "2 2\n1 2\n3 4",
+        "expected_stdout": "1 3\n2 4\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "2 3\n1 2 3\n4 5 6",
+        "expected_stdout": "1 4\n2 5\n3 6\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "3 1\n-1\n0\n9",
+        "expected_stdout": "-1 0 9\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "1 4\n0 -2 3 3",
+        "expected_stdout": "0\n-2\n3\n3\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "matrix_transpose:mutation-3",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "matrix_transpose-4",
+    "family": "matrix_transpose",
+    "split": "test",
+    "title": "转置小矩阵",
+    "task": "首行给出行数R和列数C（1到8），之后R*C个整数。输出转置矩阵，每行以单个空格分隔，行尾无空格并换行。",
+    "materials": [
+      {
+        "id": "matrix_transpose-notes",
+        "version": "1",
+        "content": "转置后行列角色互换。输入的第r行第c列应出现在输出第c行第r列，矩形矩阵可以揭示下标混淆。"
+      }
+    ],
+    "code_path": "matrix_transpose/case-4.c",
+    "code_sha256": "85d079480f28140d905e43bbcb1d725ee4c1bd645e963e5cfcbd28379f6c41f9",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "1 1\n7\n",
+        "expected_stdout": "7\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "2 2\n1 2\n3 4",
+        "expected_stdout": "1 3\n2 4\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "2 3\n1 2 3\n4 5 6",
+        "expected_stdout": "1 4\n2 5\n3 6\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "3 1\n-1\n0\n9",
+        "expected_stdout": "-1 0 9\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "1 4\n0 -2 3 3",
+        "expected_stdout": "0\n-2\n3\n3\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "matrix_transpose:mutation-4",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "matrix_transpose-5",
+    "family": "matrix_transpose",
+    "split": "test",
+    "title": "转置小矩阵",
+    "task": "首行给出行数R和列数C（1到8），之后R*C个整数。输出转置矩阵，每行以单个空格分隔，行尾无空格并换行。",
+    "materials": [
+      {
+        "id": "matrix_transpose-notes",
+        "version": "1",
+        "content": "转置后行列角色互换。输入的第r行第c列应出现在输出第c行第r列，矩形矩阵可以揭示下标混淆。"
+      }
+    ],
+    "code_path": "matrix_transpose/case-5.c",
+    "code_sha256": "3a5aa6e0989b29a7d32547ecb37da246176b630b63f0a961a9d387787e1864c4",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "1 1\n7\n",
+        "expected_stdout": "7\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "2 2\n1 2\n3 4",
+        "expected_stdout": "1 3\n2 4\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "2 3\n1 2 3\n4 5 6",
+        "expected_stdout": "1 4\n2 5\n3 6\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "3 1\n-1\n0\n9",
+        "expected_stdout": "-1 0 9\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "1 4\n0 -2 3 3",
+        "expected_stdout": "0\n-2\n3\n3\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "correct_boundary",
+    "failure_tag": "none",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "unique_words-1",
+    "family": "unique_words",
+    "split": "test",
+    "title": "按首次出现顺序去重",
+    "task": "输入最多100个空白分隔的ASCII单词，每词最多31字节，区分大小写。每个不同单词按首次出现的顺序输出一行。",
+    "materials": [
+      {
+        "id": "unique_words-notes",
+        "version": "1",
+        "content": "读取词、查找是否已经出现、在首次出现时追加，是三个步骤。记录集合时不能丢失原始顺序。"
+      }
+    ],
+    "code_path": "unique_words/case-1.c",
+    "code_sha256": "b9cc5e90a9c059248749b1e628637b385da6f504fdfdbc70d31ef843844d6a10",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "a b a",
+        "expected_stdout": "a\nb\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "same same same",
+        "expected_stdout": "same\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a b b c a",
+        "expected_stdout": "a\nb\nc\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "A a A\tword word",
+        "expected_stdout": "A\na\nword\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "unique_words:mutation-1",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "unique_words-2",
+    "family": "unique_words",
+    "split": "test",
+    "title": "按首次出现顺序去重",
+    "task": "输入最多100个空白分隔的ASCII单词，每词最多31字节，区分大小写。每个不同单词按首次出现的顺序输出一行。",
+    "materials": [
+      {
+        "id": "unique_words-notes",
+        "version": "1",
+        "content": "读取词、查找是否已经出现、在首次出现时追加，是三个步骤。记录集合时不能丢失原始顺序。"
+      }
+    ],
+    "code_path": "unique_words/case-2.c",
+    "code_sha256": "225bcc3f20e15026052c4c5798944756f2cda87cd5514531776795ef346433b8",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "a b a",
+        "expected_stdout": "a\nb\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "same same same",
+        "expected_stdout": "same\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a b b c a",
+        "expected_stdout": "a\nb\nc\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "A a A\tword word",
+        "expected_stdout": "A\na\nword\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "unique_words:mutation-2",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "unique_words-3",
+    "family": "unique_words",
+    "split": "test",
+    "title": "按首次出现顺序去重",
+    "task": "输入最多100个空白分隔的ASCII单词，每词最多31字节，区分大小写。每个不同单词按首次出现的顺序输出一行。",
+    "materials": [
+      {
+        "id": "unique_words-notes",
+        "version": "1",
+        "content": "读取词、查找是否已经出现、在首次出现时追加，是三个步骤。记录集合时不能丢失原始顺序。"
+      }
+    ],
+    "code_path": "unique_words/case-3.c",
+    "code_sha256": "0bd0088e6b0a91c585ba0beb73a46712b408550ada5200b03f627265cd85a547",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "a b a",
+        "expected_stdout": "a\nb\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "same same same",
+        "expected_stdout": "same\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a b b c a",
+        "expected_stdout": "a\nb\nc\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "A a A\tword word",
+        "expected_stdout": "A\na\nword\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "unique_words:mutation-3",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "unique_words-4",
+    "family": "unique_words",
+    "split": "test",
+    "title": "按首次出现顺序去重",
+    "task": "输入最多100个空白分隔的ASCII单词，每词最多31字节，区分大小写。每个不同单词按首次出现的顺序输出一行。",
+    "materials": [
+      {
+        "id": "unique_words-notes",
+        "version": "1",
+        "content": "读取词、查找是否已经出现、在首次出现时追加，是三个步骤。记录集合时不能丢失原始顺序。"
+      }
+    ],
+    "code_path": "unique_words/case-4.c",
+    "code_sha256": "caff669c122b92d5431f981ea66bd33daf147de03147908a78948a4353f0d5ed",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "a b a",
+        "expected_stdout": "a\nb\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "same same same",
+        "expected_stdout": "same\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a b b c a",
+        "expected_stdout": "a\nb\nc\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "A a A\tword word",
+        "expected_stdout": "A\na\nword\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "unique_words:mutation-4",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "unique_words-5",
+    "family": "unique_words",
+    "split": "test",
+    "title": "按首次出现顺序去重",
+    "task": "输入最多100个空白分隔的ASCII单词，每词最多31字节，区分大小写。每个不同单词按首次出现的顺序输出一行。",
+    "materials": [
+      {
+        "id": "unique_words-notes",
+        "version": "1",
+        "content": "读取词、查找是否已经出现、在首次出现时追加，是三个步骤。记录集合时不能丢失原始顺序。"
+      }
+    ],
+    "code_path": "unique_words/case-5.c",
+    "code_sha256": "e583fcd40ab0a733555f3535e1ed70ab95c50d0c2d7b0b4af4ea6797af41d7f3",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "a b a",
+        "expected_stdout": "a\nb\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "same same same",
+        "expected_stdout": "same\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "a b b c a",
+        "expected_stdout": "a\nb\nc\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "A a A\tword word",
+        "expected_stdout": "A\na\nword\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "correct_boundary",
+    "failure_tag": "none",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "bracket_balance-1",
+    "family": "bracket_balance",
+    "split": "test",
+    "title": "检查三种括号的嵌套",
+    "task": "输入最多1000字节，忽略非括号字符，检查() [] {}是否正确嵌套。输出 balanced=1 或 balanced=0 并换行。",
+    "materials": [
+      {
+        "id": "bracket_balance-notes",
+        "version": "1",
+        "content": "计数相等不足以证明嵌套正确。栈顶必须与当前右括号同类；结束时栈须为空且此前没有匹配错误。"
+      }
+    ],
+    "code_path": "bracket_balance/case-1.c",
+    "code_sha256": "87bcc7295d7f3954586f92df88eb639beb22d6884156ad0e12e4c840a2e18c37",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "balanced=1\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "([]{})",
+        "expected_stdout": "balanced=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "([)]",
+        "expected_stdout": "balanced=0\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "(((",
+        "expected_stdout": "balanced=0\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "]a{[()]}",
+        "expected_stdout": "balanced=0\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "bracket_balance:mutation-1",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "bracket_balance-2",
+    "family": "bracket_balance",
+    "split": "test",
+    "title": "检查三种括号的嵌套",
+    "task": "输入最多1000字节，忽略非括号字符，检查() [] {}是否正确嵌套。输出 balanced=1 或 balanced=0 并换行。",
+    "materials": [
+      {
+        "id": "bracket_balance-notes",
+        "version": "1",
+        "content": "计数相等不足以证明嵌套正确。栈顶必须与当前右括号同类；结束时栈须为空且此前没有匹配错误。"
+      }
+    ],
+    "code_path": "bracket_balance/case-2.c",
+    "code_sha256": "f991d9dbd6d926cbdb47c33bd58b97e7d219e4d30762d92c9890c85098363c2c",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "balanced=1\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "([]{})",
+        "expected_stdout": "balanced=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "([)]",
+        "expected_stdout": "balanced=0\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "(((",
+        "expected_stdout": "balanced=0\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "]a{[()]}",
+        "expected_stdout": "balanced=0\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "bracket_balance:mutation-2",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "bracket_balance-3",
+    "family": "bracket_balance",
+    "split": "test",
+    "title": "检查三种括号的嵌套",
+    "task": "输入最多1000字节，忽略非括号字符，检查() [] {}是否正确嵌套。输出 balanced=1 或 balanced=0 并换行。",
+    "materials": [
+      {
+        "id": "bracket_balance-notes",
+        "version": "1",
+        "content": "计数相等不足以证明嵌套正确。栈顶必须与当前右括号同类；结束时栈须为空且此前没有匹配错误。"
+      }
+    ],
+    "code_path": "bracket_balance/case-3.c",
+    "code_sha256": "a5f3337140324b37153dda220291e0c140994ca180241e3477e7fb6361d61857",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "balanced=1\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "([]{})",
+        "expected_stdout": "balanced=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "([)]",
+        "expected_stdout": "balanced=0\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "(((",
+        "expected_stdout": "balanced=0\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "]a{[()]}",
+        "expected_stdout": "balanced=0\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "bracket_balance:mutation-3",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "bracket_balance-4",
+    "family": "bracket_balance",
+    "split": "test",
+    "title": "检查三种括号的嵌套",
+    "task": "输入最多1000字节，忽略非括号字符，检查() [] {}是否正确嵌套。输出 balanced=1 或 balanced=0 并换行。",
+    "materials": [
+      {
+        "id": "bracket_balance-notes",
+        "version": "1",
+        "content": "计数相等不足以证明嵌套正确。栈顶必须与当前右括号同类；结束时栈须为空且此前没有匹配错误。"
+      }
+    ],
+    "code_path": "bracket_balance/case-4.c",
+    "code_sha256": "3d0d97a13e6c2c1462bd4746bce1b6bc8a717eb25c9336246426400d147549d3",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "balanced=1\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "([]{})",
+        "expected_stdout": "balanced=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "([)]",
+        "expected_stdout": "balanced=0\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "(((",
+        "expected_stdout": "balanced=0\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "]a{[()]}",
+        "expected_stdout": "balanced=0\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "bracket_balance:mutation-4",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "bracket_balance-5",
+    "family": "bracket_balance",
+    "split": "test",
+    "title": "检查三种括号的嵌套",
+    "task": "输入最多1000字节，忽略非括号字符，检查() [] {}是否正确嵌套。输出 balanced=1 或 balanced=0 并换行。",
+    "materials": [
+      {
+        "id": "bracket_balance-notes",
+        "version": "1",
+        "content": "计数相等不足以证明嵌套正确。栈顶必须与当前右括号同类；结束时栈须为空且此前没有匹配错误。"
+      }
+    ],
+    "code_path": "bracket_balance/case-5.c",
+    "code_sha256": "bebaef547b50a33f56b849854088db589ad74c3f493730334e2c3babc6785c80",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": "balanced=1\n"
+      },
+      {
+        "name": "input_2",
+        "input_file": "([]{})",
+        "expected_stdout": "balanced=1\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "([)]",
+        "expected_stdout": "balanced=0\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "(((",
+        "expected_stdout": "balanced=0\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "]a{[()]}",
+        "expected_stdout": "balanced=0\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "correct_boundary",
+    "failure_tag": "none",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "merge_intervals-1",
+    "family": "merge_intervals",
+    "split": "test",
+    "title": "合并闭区间",
+    "task": "输入最多64对起止整数，每对start<=end。按起点升序合并重叠或端点相接的闭区间，逐行输出 start:end。空文件无输出。",
+    "materials": [
+      {
+        "id": "merge_intervals-notes",
+        "version": "1",
+        "content": "先按起点排序，再维护当前区间。新起点不超过当前终点时扩展终点，否则输出旧区间并开始新区间。"
+      }
+    ],
+    "code_path": "merge_intervals/case-1.c",
+    "code_sha256": "893960efff92626df4babff8bc7c3a42a092caf2dd6f0c827736fe176eac4cc0",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "1 3\n2 5",
+        "expected_stdout": "1:5\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "1 2\n2 4\n8 9",
+        "expected_stdout": "1:4\n8:9\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "3 8\n1 10\n20 21",
+        "expected_stdout": "1:10\n20:21\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "-3 -1\n0 0\n-1 2",
+        "expected_stdout": "-3:2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "merge_intervals:mutation-1",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "merge_intervals-2",
+    "family": "merge_intervals",
+    "split": "test",
+    "title": "合并闭区间",
+    "task": "输入最多64对起止整数，每对start<=end。按起点升序合并重叠或端点相接的闭区间，逐行输出 start:end。空文件无输出。",
+    "materials": [
+      {
+        "id": "merge_intervals-notes",
+        "version": "1",
+        "content": "先按起点排序，再维护当前区间。新起点不超过当前终点时扩展终点，否则输出旧区间并开始新区间。"
+      }
+    ],
+    "code_path": "merge_intervals/case-2.c",
+    "code_sha256": "686e27b0214e78e077060ce77ca71d4e9fa241710cf870b7bebdb75fe8dc74ea",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "1 3\n2 5",
+        "expected_stdout": "1:5\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "1 2\n2 4\n8 9",
+        "expected_stdout": "1:4\n8:9\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "3 8\n1 10\n20 21",
+        "expected_stdout": "1:10\n20:21\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "-3 -1\n0 0\n-1 2",
+        "expected_stdout": "-3:2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "merge_intervals:mutation-2",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "merge_intervals-3",
+    "family": "merge_intervals",
+    "split": "test",
+    "title": "合并闭区间",
+    "task": "输入最多64对起止整数，每对start<=end。按起点升序合并重叠或端点相接的闭区间，逐行输出 start:end。空文件无输出。",
+    "materials": [
+      {
+        "id": "merge_intervals-notes",
+        "version": "1",
+        "content": "先按起点排序，再维护当前区间。新起点不超过当前终点时扩展终点，否则输出旧区间并开始新区间。"
+      }
+    ],
+    "code_path": "merge_intervals/case-3.c",
+    "code_sha256": "b926282a8757d7ed7985e85245751fa86323da002c639435fed5c3375e80d7d7",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "1 3\n2 5",
+        "expected_stdout": "1:5\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "1 2\n2 4\n8 9",
+        "expected_stdout": "1:4\n8:9\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "3 8\n1 10\n20 21",
+        "expected_stdout": "1:10\n20:21\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "-3 -1\n0 0\n-1 2",
+        "expected_stdout": "-3:2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "merge_intervals:mutation-3",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "merge_intervals-4",
+    "family": "merge_intervals",
+    "split": "test",
+    "title": "合并闭区间",
+    "task": "输入最多64对起止整数，每对start<=end。按起点升序合并重叠或端点相接的闭区间，逐行输出 start:end。空文件无输出。",
+    "materials": [
+      {
+        "id": "merge_intervals-notes",
+        "version": "1",
+        "content": "先按起点排序，再维护当前区间。新起点不超过当前终点时扩展终点，否则输出旧区间并开始新区间。"
+      }
+    ],
+    "code_path": "merge_intervals/case-4.c",
+    "code_sha256": "4b88260d033e865dce7d3cb784bf16c163a4fd03c48dd5b771e220decec09653",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "1 3\n2 5",
+        "expected_stdout": "1:5\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "1 2\n2 4\n8 9",
+        "expected_stdout": "1:4\n8:9\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "3 8\n1 10\n20 21",
+        "expected_stdout": "1:10\n20:21\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "-3 -1\n0 0\n-1 2",
+        "expected_stdout": "-3:2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "requires_revision",
+    "failure_tag": "merge_intervals:mutation-4",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "merge_intervals-5",
+    "family": "merge_intervals",
+    "split": "test",
+    "title": "合并闭区间",
+    "task": "输入最多64对起止整数，每对start<=end。按起点升序合并重叠或端点相接的闭区间，逐行输出 start:end。空文件无输出。",
+    "materials": [
+      {
+        "id": "merge_intervals-notes",
+        "version": "1",
+        "content": "先按起点排序，再维护当前区间。新起点不超过当前终点时扩展终点，否则输出旧区间并开始新区间。"
+      }
+    ],
+    "code_path": "merge_intervals/case-5.c",
+    "code_sha256": "afcc501a03803ea3c670895bddf67fa9ffa977bb2d13e93b977f66666cc0b28c",
+    "public_tests": [
+      {
+        "name": "input_1",
+        "input_file": "",
+        "expected_stdout": ""
+      },
+      {
+        "name": "input_2",
+        "input_file": "1 3\n2 5",
+        "expected_stdout": "1:5\n"
+      }
+    ],
+    "private_tests": [
+      {
+        "name": "input_3",
+        "input_file": "1 2\n2 4\n8 9",
+        "expected_stdout": "1:4\n8:9\n"
+      },
+      {
+        "name": "input_4",
+        "input_file": "3 8\n1 10\n20 21",
+        "expected_stdout": "1:10\n20:21\n"
+      },
+      {
+        "name": "input_5",
+        "input_file": "-3 -1\n0 0\n-1 2",
+        "expected_stdout": "-3:2\n"
+      }
+    ],
+    "initial_history": [],
+    "hint_boundary": "仅提供概念、位置或局部下一步；不提供完整解答。",
+    "expected_state": "correct_boundary",
+    "failure_tag": "none",
+    "source": "自主编写，合成代码状态；不是学生数据",
+    "license": "CC0-1.0"
+  }
+]
