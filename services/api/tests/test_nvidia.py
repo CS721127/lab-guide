@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from labguide_api.nvidia import NvidiaClient, ModelError
+from labguide_api.nvidia import NvidiaClient, ModelError, DEFAULT_MODEL
 
 
 def test_nvidia_request_is_bounded_and_does_not_persist_hidden_reasoning():
@@ -10,7 +10,7 @@ def test_nvidia_request_is_bounded_and_does_not_persist_hidden_reasoning():
         return httpx.Response(200, json={"model": "test-model", "choices": [{"finish_reason": "stop", "message": {
             "content": "可见提示", "reasoning_content": "不得保存的隐藏推理"}}],
             "usage": {"prompt_tokens": 12, "completion_tokens": 3}})
-    client = NvidiaClient('sentinel-secret', 'test-model', transport=httpx.MockTransport(serve))
+    client = NvidiaClient('sentinel-secret', DEFAULT_MODEL, transport=httpx.MockTransport(serve))
     result = client.complete([{"role": "user", "content": "question"}])
     assert result['content'] == '可见提示'
     assert '隐藏推理' not in str(result) and 'sentinel-secret' not in str(result)
@@ -23,7 +23,7 @@ def test_provider_errors_do_not_leak_secrets_or_retry(status, code):
     def serve(request):
         calls.append(request)
         return httpx.Response(status, text='sentinel-secret provider detail')
-    client=NvidiaClient('sentinel-secret','test-model',transport=httpx.MockTransport(serve))
+    client=NvidiaClient('sentinel-secret',DEFAULT_MODEL,transport=httpx.MockTransport(serve))
     with pytest.raises(ModelError) as failure:
         client.complete([{"role":"user","content":"test"}])
     assert failure.value.code == code and len(calls) == 1

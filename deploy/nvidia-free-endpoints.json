@@ -1,0 +1,16 @@
+{
+  "checked_on": "2026-11-03",
+  "policy": "只调用本清单中经官方页面核对为Free Endpoint的模型；不启用付费供应商或合作伙伴端点。",
+  "models": {
+    "minimaxai/minimax-m3.1-flash": {
+      "kind": "chat",
+      "endpoint": "https://integrate.api.nvidia.com/v1/chat/completions",
+      "source": "https://build.nvidia.com/minimaxai/minimax-m3.1-flash"
+    },
+    "nvidia/nemotron-3.5-embed-1b": {
+      "kind": "embedding",
+      "endpoint": "https://integrate.api.nvidia.com/v1/embeddings",
+      "source": "https://build.nvidia.com/nvidia/nemotron-3_5-embed-1b"
+    }
+  }
+}

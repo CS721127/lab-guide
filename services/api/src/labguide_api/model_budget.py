@@ -20,7 +20,7 @@ requests = Table("model_requests", metadata,
 def daily_limit():
     local = dotenv_values(ROOT / ".env", interpolate=False)
     try:
-        limit = int(os.environ.get("LABGUIDE_MODEL_MAX_CALLS", local.get("LABGUIDE_MODEL_MAX_CALLS") or "20"))
+        limit = int(os.environ.get("LABGUIDE_MODEL_MAX_CALLS", local.get("LABGUIDE_MODEL_MAX_CALLS") or "200"))
         if not 0 <= limit <= 1000:
             raise ValueError()
         return limit
@@ -37,8 +37,13 @@ def today_usage(connection):
 def call_model(owner, messages, *, tools=None, request_id=None, max_tokens=1024):
     settings = model_settings()
     client = NvidiaClient(**settings)
+    payload={"messages": messages, "tools": tools, "max_tokens": max_tokens, "model": settings["model"]}
+    return reserved_call(owner,payload,settings['model'],lambda:client.complete(messages,tools=tools,max_tokens=max_tokens),request_id=request_id)
+
+
+def reserved_call(owner,payload,model,invoke,*,request_id=None):
     identifier = request_id or uuid4()
-    digest = canonical_hash({"messages": messages, "tools": tools, "max_tokens": max_tokens, "model": settings["model"]})
+    digest = canonical_hash(payload)
     with app_engine().begin() as connection:
         connection.execute(text("SELECT pg_advisory_xact_lock(35423701)"))
         previous = connection.execute(select(requests).where(requests.c.id == identifier)).mappings().one_or_none()
@@ -51,9 +56,9 @@ def call_model(owner, messages, *, tools=None, request_id=None, max_tokens=1024)
         if today_usage(connection) >= daily_limit():
             raise ModelError("model_budget_exhausted")
         connection.execute(insert(requests).values(id=identifier, owner_id=owner,
-            request_sha256=digest, model=settings["model"], status="reserved"))
+            request_sha256=digest, model=model, status="reserved"))
     try:
-        result = client.complete(messages, tools=tools, max_tokens=max_tokens)
+        result = invoke()
     except ModelError as error:
         with app_engine().begin() as connection:
             connection.execute(update(requests).where(requests.c.id == identifier).values(
