@@ -1,0 +1,65 @@
+{
+  "course_id": "c-file-transfer",
+  "title": "C文件处理迁移练习",
+  "public_snapshot": {
+    "exercise_id": "c-byte-001",
+    "version": "1.0.0",
+    "title": "统计文件的字节数",
+    "language": "c",
+    "entrypoint": "main.c",
+    "statement": "从argv[1]指定的文件读取全部字节，输出bytes=N并换行。空文件0字节；UTF-8字符可能含多个字节。缺参数或文件无法打开时向stderr报错并返回非0。",
+    "starter_code": "#include <stdio.h>\nint main(int argc,char **argv){(void)argc;(void)argv;fputs(\"请完成字节统计。\\n\",stderr);return 1;}\n",
+    "materials": [
+      {
+        "id": "byte-reading",
+        "version": "1.0.0",
+        "content": "# 按字节读取\n用int保存fgetc返回值，先与EOF比较。每次成功读取对应一个字节，换行也占字节。UTF-8中文通常包含多个字节，字节数不等于字符数。"
+      }
+    ],
+    "public_test_suite": "c-byte-public-1",
+    "public_tests": [
+      {
+        "name": "empty",
+        "input_file": "",
+        "expected_stdout": "bytes=0\n"
+      },
+      {
+        "name": "ascii",
+        "input_file": "abc",
+        "expected_stdout": "bytes=3\n"
+      },
+      {
+        "name": "unicode",
+        "input_file": "中文\n",
+        "expected_stdout": "bytes=7\n"
+      }
+    ]
+  },
+  "private_cases": [
+    {
+      "name": "crlf",
+      "input_file": "a\r\nb",
+      "expected_stdout": "bytes=4\n"
+    },
+    {
+      "name": "many_lines",
+      "input_file": "\n\nlast",
+      "expected_stdout": "bytes=6\n"
+    },
+    {
+      "name": "no_args",
+      "input_file": "",
+      "expected_stdout": "",
+      "args_mode": "none",
+      "expect_error": true
+    },
+    {
+      "name": "missing",
+      "input_file": "",
+      "expected_stdout": "",
+      "args_mode": "missing",
+      "expect_error": true
+    }
+  ],
+  "reference_code": "#include <stdio.h>\nint main(int argc,char **argv){\nif(argc!=2){fputs(\"usage: main input\\n\",stderr);return 1;}\nFILE *f=fopen(argv[1],\"rb\");if(!f){fputs(\"open failed\\n\",stderr);return 1;}\nsize_t n=0;int c;while((c=fgetc(f))!=EOF)n++;\nif(ferror(f)){fclose(f);fputs(\"read failed\\n\",stderr);return 1;}\nfclose(f);printf(\"bytes=%zu\\n\",n);return 0;\n}\n"
+}

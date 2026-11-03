@@ -21,7 +21,8 @@ def process_package_one():
         package=connection.execute(select(packages).where(packages.c.id==row['package_id'])).mappings().one()
     try:
         if not package['reviewed']: raise RunnerError('review_required')
-        report=run_code(package['reference_code'],package['private_cases'],reviewed_only=False)
+        cases=package['public_snapshot']['public_tests']+package['private_cases']
+        report=run_code(package['reference_code'],cases,reviewed_only=False)
         result={'passed':report['outcome']=='passed','outcome':report['outcome'],
                 'tests_checked':len(report.get('tests',[])),'report':report}
         status='finished'

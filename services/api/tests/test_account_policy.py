@@ -36,3 +36,20 @@ def test_teacher_only_material_cannot_be_silently_published():
     assert 'private_cases' not in PackageUpload.model_validate(payload).public_snapshot.model_dump()
     unsafe=deepcopy(payload);unsafe['public_snapshot']['materials'][0]['visibility']='teacher'
     with pytest.raises(ValidationError): PackageUpload.model_validate(unsafe)
+
+
+def test_reviewing_a_draft_cannot_approve_source_for_another_course(monkeypatch):
+    from contextlib import contextmanager
+    from uuid import uuid4
+    from labguide_api import teacher
+    statements=[]
+    class Connection:
+        def execute(self,statement): statements.append(str(statement))
+    class Engine:
+        @contextmanager
+        def begin(self): yield Connection()
+    monkeypatch.setattr(teacher,'app_engine',lambda:Engine())
+    monkeypatch.setattr(teacher,'owned_package',lambda *args:{'public_snapshot':{
+        'exercise_id':'another-teachers-exercise','version':'1','starter_code':'unreviewed payload'}})
+    teacher.review(uuid4(),teacher.Reviewed(reviewed=True),{'id':uuid4()})
+    assert statements and all('source_approvals' not in statement for statement in statements)

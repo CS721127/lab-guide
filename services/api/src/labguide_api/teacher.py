@@ -10,7 +10,7 @@ from sqlalchemy import Boolean,Column,DateTime,Integer,String,Table,Text,Uuid,in
 from sqlalchemy.dialects.postgresql import JSONB,insert as pg_insert
 
 from labguide_api.auth import teacher_principal
-from labguide_api.contracts import Exercise,SaveWorkspace
+from labguide_api.contracts import Exercise,SaveWorkspace,CreateSession
 from labguide_api.database import app_engine
 from labguide_api.errors import APIError
 from labguide_api.learning import canonical_hash
@@ -61,11 +61,14 @@ class PackageUpload(BaseModel):
     @classmethod
     def runnable_snapshot(cls,value):
         SaveWorkspace.source_must_fit_storage(value.starter_code)
+        CreateSession(exercise_id=value.exercise_id,exercise_version=value.version)
         if value.entrypoint!='main.c': raise ValueError('Current C profile uses main.c')
         if not 1<=len(value.public_tests)<=12 or not 1<=len(value.materials)<=30:
             raise ValueError('Provide 1–12 public cases and 1–30 student materials')
         if len(value.model_dump_json().encode('utf-8'))>2*1024*1024: raise ValueError('Public materials exceed 2 MiB')
-        for case in value.public_tests: Case.model_validate(case)
+        for case in value.public_tests:
+            if set(case)!={'name','input_file','expected_stdout'}: raise ValueError('Public cases contain name, input_file, expected_stdout')
+            Case.model_validate(case)
         return value
 
 
@@ -119,9 +122,6 @@ def review(identifier:UUID,body:Reviewed,teacher:Teacher):
     with app_engine().begin() as connection:
         package=owned_package(connection,identifier,teacher['id'],True)
         connection.execute(update(packages).where(packages.c.id==identifier).values(reviewed=True))
-        snapshot=package['public_snapshot']
-        connection.execute(pg_insert(approvals).values(code_sha256=sha256(snapshot['starter_code'].encode()).hexdigest(),
-            exercise_id=snapshot['exercise_id'],exercise_version=snapshot['version'],reviewed_by=teacher['id']).on_conflict_do_nothing())
     return {'id':str(identifier),'reviewed':True}
 
 
@@ -164,6 +164,8 @@ def publish(identifier:UUID,teacher:Teacher):
         connection.execute(pg_insert(releases).values(course_id=course_id,exercise_id=snapshot['exercise_id'],active_version=snapshot['version'])
             .on_conflict_do_update(index_elements=[releases.c.course_id,releases.c.exercise_id],set_={'active_version':snapshot['version']}))
         connection.execute(update(packages).where(packages.c.id==identifier).values(status='published'))
+        connection.execute(pg_insert(approvals).values(code_sha256=sha256(snapshot['starter_code'].encode()).hexdigest(),
+            exercise_id=snapshot['exercise_id'],exercise_version=snapshot['version'],reviewed_by=teacher['id']).on_conflict_do_nothing())
         return {'status':'published','exercise_id':snapshot['exercise_id'],'version':snapshot['version']}
 
 

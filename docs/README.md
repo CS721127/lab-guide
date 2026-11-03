@@ -7,7 +7,9 @@
 | 原始项目目标 | [项目计划书](reference/LabGuide_Project_Plan_v1.0.md) |
 | 当前进度与未完成项 | [执行清单](../tasks/todo.md) |
 | 文件夹和各组件为什么这样分 | [系统结构](architecture/system-overview.md) |
+| 当前架构之后怎样推进 | [后续路线图](../tasks/roadmap-2026-11-03.md) |
 | 每一步做了什么、为什么和结果 | [本次过程](process/2026-11-01.md)，历史记录在 `development/` |
+| 审核、授权与教师真实验证 | [11月3日过程](process/2026-11-03.md) |
 | Mac 启动、保存与恢复 | [本地手册](development/local-mac.md) |
 | NVIDIA 模型与密钥 | [NVIDIA 接入指南](guides/nvidia.md) |
 | 具体设计决定 | `decisions/`，逐项记录背景、选择和限制 |
