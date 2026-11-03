@@ -38,6 +38,7 @@ def main() -> None:
         ([str(ROOT / ".venv/bin/alembic"), "upgrade", "head"], "应用尚未执行的数据库迁移"),
         ([str(python), "deploy/import_sample_course.py"], "确认示例课程版本已导入"),
         ([str(python), "deploy/prepare_agent_checkpoints.py"], "准备持久 Agent 检查点"),
+        ([str(python), "deploy/enqueue_material_indexes.py"], "确认公开教材索引任务（复用已完成缓存）"),
     ]
     for command, explanation in commands:
         print(explanation, flush=True)
@@ -54,7 +55,8 @@ def main() -> None:
             "--app-dir", "services/api/src", "--host", "127.0.0.1", "--port", "8000", "--no-access-log",
         ], cwd=ROOT, env=env))
         children.append(subprocess.Popen([npm, "run", "dev"], cwd=ROOT / "apps/web", env=env))
-        children.append(subprocess.Popen([str(python),'services/runner/worker.py'],cwd=ROOT,env=env))
+        for role in ('execution','agent','course','index'):
+            children.append(subprocess.Popen([str(python),'services/runner/worker.py','--role',role],cwd=ROOT,env=env))
         print("\n本地地址：http://127.0.0.1:5180/\n按 Ctrl+C 结束页面/API 服务；数据库和已保存代码会保留。", flush=True)
         while all(child.poll() is None for child in children):
             time.sleep(0.25)

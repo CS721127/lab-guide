@@ -4,11 +4,14 @@ import { api, RequestError } from './api';
 type Package = { id: string; title: string; course_id: string; status: string; reviewed: boolean;
   public_snapshot: { exercise_id: string; version: string; statement: string; starter_code: string; materials: unknown[]; public_tests: unknown[] };
   private_cases: unknown[]; reference_code: string; content_sha256: string;
+  material_index?: { status: string; indexed_chunks: number; total_chunks: number; error_code: string | null } | null;
   checks?: { id: string; status: string; result: { passed: boolean | null; outcome?: string; error_code?: string; report?: unknown } | null }[] };
 type Source = { id: string; code: string; code_sha256: string; exercise_id: string; exercise_version: string };
+type Summary = { id: string; title: string; status: string; exercise_id: string; exercise_version: string };
+const statusLabels: Record<string,string> = {draft:'草稿',published:'已发布',queued:'排队中',running:'执行中',finished:'已完成',failed:'未完成'};
 
 export default function TeacherPanel() {
-  const [teacher, setTeacher] = useState(false); const [items, setItems] = useState<Package[]>([]);
+  const [teacher, setTeacher] = useState(false); const [items, setItems] = useState<Summary[]>([]);
   const [pack, setPack] = useState<Package | null>(null); const [reviewed, setReviewed] = useState(false);
   const [sourceId, setSourceId] = useState(''); const [source, setSource] = useState<Source | null>(null);
   const [sourceReviewed, setSourceReviewed] = useState(false); const [rollback, setRollback] = useState('');
@@ -17,7 +20,7 @@ export default function TeacherPanel() {
     if (user.role === 'teacher') { setTeacher(true); void refresh(); }
   }).catch(() => undefined); }, []);
   async function refresh(id?: string) {
-    const list = await api<{ items: Package[] }>('/teacher/packages'); setItems(list.items);
+    const list = await api<{ items: Summary[] }>('/teacher/packages'); setItems(list.items);
     if (id) { const current = await api<Package>(`/teacher/packages/${id}`); setPack(current); setReviewed(false); }
   }
   async function act(action: () => Promise<void>) {
@@ -37,14 +40,15 @@ export default function TeacherPanel() {
   return <section className="panel teacher-panel" id="teacher" aria-labelledby="teacher-title">
     <div className="panel-heading"><h2 id="teacher-title">教师课程管理</h2><button disabled={busy} onClick={() => void act(() => refresh(pack?.id))}>刷新状态</button></div>
     <div className="panel-body history-grid">
-      <div><h3>导入与预览</h3><p>选择 JSON 课程包。学生资料放在 public_snapshot，参考实现和隐藏用例分别放在 reference_code、private_cases。页面先预览，随后才执行检查。</p>
+      <div><h3>导入与预览</h3><p>选择课程包，先核对学生可见资料和教师私有参考，再审阅、回归和发布。</p>
+        <details><summary>课程包字段说明</summary><p>JSON中的 public_snapshot 为学生资料，reference_code 为参考实现，private_cases 为隐藏验收用例。私有内容不会进入学生资料检索。</p></details>
         <label htmlFor="package-file">课程包文件（最多 4 MiB）</label><input id="package-file" type="file" accept=".json,application/json" disabled={busy} onChange={event => {
           const file = event.target.files?.[0]; if (!file) return;
           void act(async () => { if (file.size > 4 * 1024 * 1024) { setStatus('文件超过 4 MiB。'); return; }
             const uploaded = await post('/teacher/packages', JSON.parse(await file.text())) as Package;
             await refresh(uploaded.id); setStatus('已导入草稿，尚未发布。'); });
         }} />
-        <ul>{items.map(item => <li key={item.id}><button disabled={busy} onClick={() => void act(() => refresh(item.id))}>{item.title} · {item.status}</button></li>)}</ul>
+        <ul>{items.map(item => <li key={item.id}><button disabled={busy} onClick={() => void act(() => refresh(item.id))}>{item.title} · v{item.exercise_version} · {statusLabels[item.status] ?? item.status}</button></li>)}</ul>
         <h3>审阅学生修改</h3><label htmlFor="source-version">学生提供的代码版本编号</label><input id="source-version" value={sourceId} onChange={event => { setSourceId(event.target.value); setSource(null); setSourceReviewed(false); }} />
         <button disabled={busy || !sourceId.trim()} onClick={() => void act(async () => { setSource(await api<Source>(`/teacher/workspace-versions/${encodeURIComponent(sourceId.trim())}`)); })}>读取待审代码</button>
         {source && <><p>{source.exercise_id} · v{source.exercise_version} · {source.code_sha256.slice(0, 12)}</p><pre className="prose-text">{source.code}</pre>
@@ -52,16 +56,20 @@ export default function TeacherPanel() {
           <button disabled={busy || !sourceReviewed} onClick={() => void act(async () => { await post(`/teacher/workspace-versions/${source.id}/review`, { reviewed: true }); setStatus('该代码指纹已获准执行；后续修改仍需重新审阅。'); })}>记录审阅</button></>}
       </div>
       <div>{pack ? <><h3>{pack.title}</h3><p>{pack.public_snapshot.exercise_id} · v{pack.public_snapshot.version} · {pack.content_sha256.slice(0, 12)}</p>
+        {pack.material_index && <div><p>公开资料索引：{({queued:'排队中',running:'构建中',finished:'已就绪',failed:'未完成',incomplete:'需要补建',not_queued:'待建立'} as Record<string,string>)[pack.material_index.status] ?? pack.material_index.status} · {pack.material_index.indexed_chunks}/{pack.material_index.total_chunks} 段</p>
+          {['failed','incomplete'].includes(pack.material_index.status) && <><p className="quiet">向量服务暂未完成，关键词检索仍可使用。重试会创建新的模型请求，并计入开发预算。</p>
+            <button disabled={busy} onClick={() => void act(async () => { await post(`/teacher/packages/${pack.id}/material-index`); await refresh(pack.id); setStatus('已重新排队，原失败记录保留。'); })}>重试资料索引</button></>}
+        </div>}
         <details><summary>学生公开题目与资料</summary><pre className="prose-text">{JSON.stringify(pack.public_snapshot, null, 2)}</pre></details>
         <details><summary>教师私有参考实现与验收用例</summary><pre className="prose-text">{pack.reference_code}</pre><pre className="prose-text">{JSON.stringify(pack.private_cases, null, 2)}</pre></details>
         <label className="check-label"><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} />我已审阅公开起始代码、私有参考代码和测试，可以进行本地回归。</label>
         <div className="action-group"><button disabled={busy || !reviewed} onClick={() => void act(async () => { await post(`/teacher/packages/${pack.id}/review`, { reviewed: true }); await refresh(pack.id); setStatus('审阅已记录。'); })}>记录课程审阅</button>
           <button disabled={busy || !pack.reviewed} onClick={() => void act(async () => { await post(`/teacher/packages/${pack.id}/checks`); await refresh(pack.id); setStatus('回归任务已入队；稍后刷新查看。'); })}>运行参考回归</button></div>
-        {pack.checks?.map(check => <details key={check.id}><summary>回归：{check.status} {check.result?.passed === true ? '· 通过' : check.result?.passed === false ? '· 未通过' : ''}</summary><pre className="prose-text">{JSON.stringify(check.result, null, 2)}</pre></details>)}
+        {pack.checks?.map(check => <details key={check.id}><summary>回归：{statusLabels[check.status] ?? check.status} {check.result?.passed === true ? '· 通过' : check.result?.passed === false ? '· 未通过' : ''}</summary><pre className="prose-text">{JSON.stringify(check.result, null, 2)}</pre></details>)}
         <button className="primary" disabled={busy || !pack.checks?.some(check => check.result?.passed === true)} onClick={() => void act(async () => { await post(`/teacher/packages/${pack.id}/publish`); await refresh(pack.id); setStatus('已发布，学生目录刷新后可见；此版本内容已冻结。'); })}>发布这个版本</button>
         <h3>回滚活动版本</h3><p className="quiet">只切换新建练习使用的版本；已开始的学习保留原来的课程快照。</p>
         <label htmlFor="rollback-version">已发布的目标版本号</label><input id="rollback-version" value={rollback} onChange={event => setRollback(event.target.value)} />
-        <button disabled={busy || !rollback.trim()} onClick={() => void act(async () => { await post(`/teacher/courses/${encodeURIComponent(pack.course_id)}/exercises/${encodeURIComponent(pack.public_snapshot.exercise_id)}/rollback`, { version: rollback.trim() }); setStatus('活动版本已切换。'); })}>切换到目标版本</button>
+        <button disabled={busy || !rollback.trim()} onClick={() => void act(async () => { await post(`/teacher/courses/${encodeURIComponent(pack.course_id)}/exercises/${encodeURIComponent(pack.public_snapshot.exercise_id)}/rollback`, { version: rollback.trim() }); setStatus(`活动版本已切换到 ${rollback.trim()}。`); })}>切换到目标版本</button>
       </> : <p>选择或导入一个课程包，查看发布前检查。</p>}
       {status && <p role="status">{status}</p>}</div>
     </div>

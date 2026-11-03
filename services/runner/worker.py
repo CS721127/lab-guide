@@ -5,12 +5,13 @@ import json
 import logging
 import time
 
-from labguide_api.container_runner import RunnerError, run_code
+from labguide_api.container_runner import RunnerError, run_code,reap_orphans
 from labguide_api.database import ROOT
 from labguide_api.run_store import claim_run, finalize_run, is_cancelled, run_inputs
 from labguide_api.agent_worker import process_agent_one
 from labguide_api.run_store import source_is_approved
 from labguide_api.package_worker import process_package_one
+from labguide_api.material_index import process_index_one
 
 logger = logging.getLogger("labguide.worker")
 
@@ -41,7 +42,7 @@ def process_one():
     try:
         code, exercise = run_inputs(run)
         cases = exercise["public_tests"] if run["kind"] == "public" else verification_cases(run["exercise_id"], run["exercise_version"])
-        report = run_code(code, cases, cancelled=lambda: is_cancelled(run),reviewed_only=not source_is_approved(run))
+        report = run_code(code, cases, cancelled=lambda: is_cancelled(run),reviewed_only=not source_is_approved(run),run_id=run['id'])
         accepted = finalize_run(run, report["outcome"], report)
         logger.info("run_finished id=%s accepted=%s outcome=%s", run["id"], accepted, report["outcome"])
     except (RunnerError, ValueError) as error:
@@ -54,18 +55,28 @@ def process_one():
     return True
 
 
-if __name__ == "__main__":
+def process_role_once(role):
+    processors={'execution':process_one,'agent':process_agent_one,'course':process_package_one,'index':process_index_one}
+    if role=='all': return any([processor() for processor in processors.values()])
+    return processors[role]()
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description="LabGuide 独立执行 worker")
     parser.add_argument("--once", action="store_true")
-    args = parser.parse_args()
+    parser.add_argument('--role',choices=['execution','agent','course','index','all'],default='all')
+    args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
+    logger.info('worker_started role=%s',args.role)
     backoff = 0.5
+    last_reap=0
     while True:
         try:
-            processed = process_one()
-            agent_processed = process_agent_one()
-            package_processed = process_package_one()
-            processed = processed or agent_processed or package_processed
+            if args.role in ('execution','all') and time.monotonic()-last_reap>30:
+                last_reap=time.monotonic()
+                try: reap_orphans()
+                except RunnerError: logger.warning('orphan_cleanup_unavailable')
+            processed = process_role_once(args.role)
             backoff = 0.5
         except KeyboardInterrupt:
             break
@@ -80,3 +91,6 @@ if __name__ == "__main__":
             break
         if not processed:
             time.sleep(0.5)
+
+
+if __name__=='__main__':main()

@@ -15,6 +15,7 @@ from labguide_api.database import app_engine
 from labguide_api.errors import APIError
 from labguide_api.learning import canonical_hash
 from labguide_api.tables import metadata,courses,exercise_versions,workspace_versions,sessions
+from labguide_api.material_index import enqueue_index,index_status,retry_index
 
 router=APIRouter(prefix='/teacher',tags=['teacher'])
 Teacher=Annotated[dict,Depends(teacher_principal)]
@@ -102,6 +103,8 @@ def upload(body:PackageUpload,teacher:Teacher):
 def list_packages(teacher:Teacher,limit:int=Query(20,ge=1,le=100)):
     with app_engine().connect() as connection:
         rows=connection.execute(select(packages.c.id,packages.c.title,packages.c.course_id,packages.c.status,
+            packages.c.public_snapshot['exercise_id'].astext.label('exercise_id'),
+            packages.c.public_snapshot['version'].astext.label('exercise_version'),
             packages.c.reviewed,packages.c.created_at).where(packages.c.owner_id==teacher['id'])
             .order_by(packages.c.created_at.desc()).limit(limit)).mappings().all()
         return jsonable_encoder({'items':[dict(row) for row in rows]})
@@ -114,7 +117,9 @@ def preview(identifier:UUID,teacher:Teacher,response:Response):
         package=owned_package(connection,identifier,teacher['id'])
         results=connection.execute(select(checks).where(checks.c.package_id==identifier)
             .order_by(checks.c.created_at.desc()).limit(5)).mappings().all()
-        return jsonable_encoder({**dict(package),'checks':[dict(row) for row in results]})
+        snapshot=package['public_snapshot']
+        material_index=index_status(connection,snapshot['exercise_id'],snapshot['version']) if package['status']=='published' else None
+        return jsonable_encoder({**dict(package),'checks':[dict(row) for row in results],'material_index':material_index})
 
 
 @router.post('/packages/{identifier}/review')
@@ -166,7 +171,18 @@ def publish(identifier:UUID,teacher:Teacher):
         connection.execute(update(packages).where(packages.c.id==identifier).values(status='published'))
         connection.execute(pg_insert(approvals).values(code_sha256=sha256(snapshot['starter_code'].encode()).hexdigest(),
             exercise_id=snapshot['exercise_id'],exercise_version=snapshot['version'],reviewed_by=teacher['id']).on_conflict_do_nothing())
+        enqueue_index(connection,snapshot['exercise_id'],snapshot['version'])
         return {'status':'published','exercise_id':snapshot['exercise_id'],'version':snapshot['version']}
+
+
+@router.post('/packages/{identifier}/material-index',status_code=202)
+def retry_package_index(identifier:UUID,teacher:Teacher):
+    with app_engine().begin() as connection:
+        package=owned_package(connection,identifier,teacher['id'],True)
+        if package['status']!='published':raise APIError(409,'publish_required','Publish the course before indexing it.')
+        snapshot=package['public_snapshot']
+        job=retry_index(connection,snapshot['exercise_id'],snapshot['version'])
+        return {'job_id':str(job),'status':index_status(connection,snapshot['exercise_id'],snapshot['version'])['status']}
 
 
 class Rollback(BaseModel):
