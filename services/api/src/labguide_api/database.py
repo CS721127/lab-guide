@@ -53,7 +53,7 @@ def check_database() -> None:
                               ("sessions", "id"), ("workspace_versions", "code"),
                               ("request_intents", "key"),("execution_runs","id"),("agent_turns","id"),
                               ("model_requests","id"),("learning_events","id"),("users","id"),
-                              ("course_packages","id"),("package_checks","id")):
+                              ("course_packages","id"),("package_checks","id"),("material_index_jobs","id")):
             connection.execute(text(f"SELECT {column} FROM public.{table} LIMIT 0"))
 
 

@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 import time
 from uuid import uuid4
+from datetime import datetime,timezone
+import shutil
 
 from labguide_api.database import ROOT
 
@@ -28,8 +30,9 @@ def docker(*args, timeout=15, stdin=None):
     return result.stdout
 
 
-def options(name):
-    return ["--name", name, "--label", "labguide.execution=true", "--network", "none",
+def options(name,run_id=None):
+    trace=[] if run_id is None else ['--label','labguide.run_id='+str(run_id)]
+    return ["--name", name, "--label", "labguide.execution=true", *trace,"--network", "none",
             "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--user", "65534:65534", "--pids-limit", "32", "--memory", "128m",
             "--memory-swap", "128m", "--cpus", "0.5", "--ulimit", "nofile=64:64",
@@ -101,17 +104,37 @@ def reviewed_hashes():
     return {item["sha256"] for item in json.loads((ROOT / "deploy/reviewed-sources.json").read_text())}
 
 
-def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True):
+def reap_orphans():
+    removed=[]
+    identifiers=docker('ps','-aq','--filter','label=labguide.execution=true').decode().split()
+    now=datetime.now(timezone.utc)
+    for identifier in identifiers[:20]:
+        data=json.loads(docker('inspect',identifier))[0]
+        name=data['Name'].lstrip('/')
+        created=datetime.fromisoformat(data['Created'].replace('Z','+00:00'))
+        if name.startswith(('labguide-case-','labguide-compile-')) and (now-created).total_seconds()>180:
+            remove(name);removed.append(name)
+    root=ROOT/'.local/execution'
+    if root.exists():
+        for path in list(root.iterdir())[:100]:
+            if path.name.startswith('run-') and path.is_dir() and not path.is_symlink() and time.time()-path.stat().st_mtime>180:
+                shutil.rmtree(path)
+    return removed
+
+
+def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True,run_id=None):
     if reviewed_only and sha256(code.encode("utf-8")).hexdigest() not in reviewed_hashes():
         raise RunnerError("code_review_required")
-    with tempfile.TemporaryDirectory(prefix="labguide-run-") as directory:
+    storage=ROOT/'.local/execution'
+    storage.mkdir(parents=True,exist_ok=True,mode=0o700)
+    with tempfile.TemporaryDirectory(prefix="run-",dir=storage) as directory:
         deadline = time.monotonic() + 70
         root = Path(directory)
         source = root / "main.c"
         source.write_bytes(code.encode("utf-8"))
         compiler = "labguide-compile-" + uuid4().hex
         try:
-            docker("create", "--pull", "never", *options(compiler), IMAGE, "sleep", "60")
+            docker("create", "--pull", "never", *options(compiler,run_id), IMAGE, "sleep", "60")
             docker("start", compiler)
             docker("exec", "-i", compiler, "tee", "/tmp/main.c", stdin=source.read_bytes())
             compiled = capture(["docker", "exec", compiler, "sh", "-c",
@@ -142,12 +165,14 @@ def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True):
             container = "labguide-case-" + uuid4().hex
             try:
                 arguments = [] if case.get("args_mode") == "none" else ["/input/missing.txt" if case.get("args_mode") == "missing" else "/input/input.txt"]
-                command = ["create", "--pull", "never", *options(container),
+                command = ["create", "--pull", "never", *options(container,run_id),
                     "--mount", f"type=bind,source={root / 'program'},target=/app/main,readonly",
                     "--mount", f"type=bind,source={root / 'input.txt'},target=/input/input.txt,readonly",
                     IMAGE, "timeout", "--signal=KILL", "4", "/app/main", *arguments]
                 docker(*command)
                 observed = capture(["docker", "start", "-a", container], container, 3)
+                if not observed['timed_out'] and not observed['output_truncated']:
+                    observed['memory_limit_exceeded']=bool(json.loads(docker('inspect','--format','{{json .State}}',container))['OOMKilled'])
             finally:
                 remove(container)
             observed.update(name=case["name"], expected_stdout=case["expected_stdout"])
@@ -161,6 +186,7 @@ def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True):
             reports.append(observed)
         outcome = "passed" if all(item["passed"] for item in reports) else "test_failed"
         if any(item["exit_code"] != 0 and not item["passed"] for item in reports): outcome = "runtime_error"
+        if any(item.get('memory_limit_exceeded') for item in reports): outcome='memory_limit_exceeded'
         if any(item["timed_out"] for item in reports): outcome = "time_limit_exceeded"
         if any(item["output_truncated"] for item in reports): outcome = "output_limit_exceeded"
         return {"outcome": outcome, "compile": compiled, "tests": reports}
