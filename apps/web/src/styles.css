@@ -122,8 +122,8 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .mobile-nav button { flex: 1; font-size: 12px; padding: 8px 4px; }
   .mobile-nav button[aria-pressed="true"] { color: var(--surface); background: var(--accent); border-color: var(--accent); }
   .workspace { display: block; }
-  .panel, .code-panel { display: none; border: 0; }
-  .panel.active { display: block; }
+  .workspace > .panel { display: none; border: 0; }
+  .workspace > .panel.active { display: block; }
   textarea { min-height: 360px; }
   .bottom-note { flex-direction: column; gap: 4px; }
   footer { padding: 16px 20px; }
@@ -142,9 +142,15 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .history-grid a { color: var(--accent); }
 .history-event { padding: 16px 0; border-bottom: 1px solid var(--line); }
 .history-event time { display: block; color: var(--muted); font-size: 12px; }
-.history-grid textarea { min-height: 100px; width: 100%; padding: 12px; font: inherit; border: 1px solid #d1d8d0; border-radius: 6px; }
+.history-grid textarea, .hint-feedback textarea, .teacher-feedback textarea { min-height: 100px; width: 100%; padding: 12px; font: inherit; background: var(--paper); color: var(--ink); border: 1px solid #d1d8d0; border-radius: 6px; }
+.hint-feedback label, .teacher-feedback label { display: block; margin: 12px 0; }
+.hint-feedback select, .teacher-feedback select { display: block; max-width: 100%; margin-top: 6px; padding: 8px; font: inherit; }
 @media (max-width: 750px) { .history-grid { grid-template-columns: 1fr; } }
 .teacher-panel { margin-top: 24px; }
 .teacher-panel input:not([type="checkbox"]) { width: 100%; margin-bottom: 12px; padding: 10px; border: 1px solid #cbd3c7; border-radius: 4px; font: inherit; }
 .check-label { display: flex; align-items: flex-start; gap: 8px; margin: 18px 0; }
 .check-label input { margin-top: 4px; }
+.evaluation-table { overflow-x: auto; margin: 16px 0; }
+.evaluation-table table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 13px; }
+.evaluation-table th, .evaluation-table td { padding: 10px; text-align: left; border-bottom: 1px solid var(--line); }
+.evaluation-table caption { text-align: left; color: var(--muted); margin-bottom: 10px; }

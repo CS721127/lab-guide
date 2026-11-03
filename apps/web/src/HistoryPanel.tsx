@@ -5,7 +5,7 @@ import type { Workspace } from './api';
 type Session = { id: string; exercise_id: string; exercise_version: string; created_at: string };
 type Event = { id: string; kind: string; payload: { message?: string; outcome?: string; kind?: string }; correction_of: string | null; created_at: string };
 type Page<T> = { items: T[]; next_cursor: string | number | null };
-type Lesson = { exercise_id: string; version: string; title: string };
+type Lesson = { exercise_id: string; version: string; title: string; recommendation_reason?: string; previously_verified?: boolean };
 
 export default function HistoryPanel({ sessionId, onRestore }: { sessionId?: string; onRestore: (code: string) => void }) {
   const [sessions, setSessions] = useState<Page<Session>>({ items: [], next_cursor: null });
@@ -48,7 +48,7 @@ export default function HistoryPanel({ sessionId, onRestore }: { sessionId?: str
       const link = document.createElement('a'); link.href = url; link.download = `labguide-${sessionId}.json`; link.click(); URL.revokeObjectURL(url);
     } catch { setStatus('导出失败，请稍后重试。'); }
   }
-  const labels: Record<string, string> = { execution_observed: '执行观察', hint_delivered: '已提供提示', feedback: '学习说明', correction: '纠正说明' };
+  const labels: Record<string, string> = { execution_observed: '执行观察', hint_delivered: '已提供提示', feedback: '学习说明', correction: '纠正说明', hint_feedback: '提示质量反馈', feedback_review: '教师复核回复' };
   return <section className="panel history-panel" aria-labelledby="history-title">
     <div className="panel-heading"><h2 id="history-title">课程与学习记录</h2><button onClick={() => void refresh().catch(() => setStatus('暂时无法刷新。'))}>刷新记录</button></div>
     <div className="panel-body history-grid">
@@ -58,7 +58,7 @@ export default function HistoryPanel({ sessionId, onRestore }: { sessionId?: str
         {sessionId && <details><summary>过去保存的代码</summary>{versions.items.map(item => <details key={item.id}><summary>第 {item.sequence} 版 · {item.code_sha256.slice(0, 8)}</summary>
           <pre className="prose-text">{item.code}</pre><button onClick={() => onRestore(item.code)}>载入编辑区，再自行保存</button></details>)}
           {versions.next_cursor && <button onClick={() => void loadMore(`/sessions/${sessionId}/workspace-versions`, versions, setVersions)}>更多代码版本</button>}</details>}
-        {sessionId && <><p className="quiet">{recommendations.reason}</p>{recommendations.items.map(item => <p key={item.exercise_id}><a href={`/?exercise=${encodeURIComponent(item.exercise_id)}&version=${encodeURIComponent(item.version)}`}>迁移练习：{item.title}</a></p>)}<button onClick={() => void download()}>导出当前学习轨迹</button></>}
+        {sessionId && <><p className="quiet">{recommendations.reason}</p>{recommendations.items.map(item => <p key={item.exercise_id}><a href={`/?exercise=${encodeURIComponent(item.exercise_id)}&version=${encodeURIComponent(item.version)}`}>{item.previously_verified ? '再次练习' : '迁移练习'}：{item.title}</a><span className="quiet"> · {item.recommendation_reason}</span></p>)}<button onClick={() => void download()}>导出当前学习轨迹</button></>}
       </div>
       <div><h3>可纠正的学习记录</h3><p className="quiet">记录实际观察和你的说明，不把一次错误当作长期能力判断。</p>
         {events.items.map(item => <article className="history-event" key={item.id}><strong>{labels[item.kind] ?? item.kind}</strong><time>{new Date(item.created_at).toLocaleString('zh-CN')}</time>

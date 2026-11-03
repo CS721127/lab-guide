@@ -21,6 +21,8 @@ from labguide_api.auth import router as auth_router
 from labguide_api.teacher import router as teacher_router
 from labguide_api.catalog import router as catalog_router
 from labguide_api.material_index import router as material_index_router
+from labguide_api.teacher_feedback import router as teacher_feedback_router
+from labguide_api.evaluation_reports import router as evaluation_reports_router
 
 
 logger = logging.getLogger(__name__)
@@ -45,6 +47,8 @@ app.include_router(auth_router)
 app.include_router(teacher_router)
 app.include_router(catalog_router)
 app.include_router(material_index_router)
+app.include_router(teacher_feedback_router)
+app.include_router(evaluation_reports_router)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
 

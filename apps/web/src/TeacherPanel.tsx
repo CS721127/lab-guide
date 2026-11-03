@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, RequestError } from './api';
+import TeacherFeedback from './TeacherFeedback';
+import EvaluationPanel from './EvaluationPanel';
 
 type Package = { id: string; title: string; course_id: string; status: string; reviewed: boolean;
   public_snapshot: { exercise_id: string; version: string; statement: string; starter_code: string; materials: unknown[]; public_tests: unknown[] };
@@ -73,5 +75,7 @@ export default function TeacherPanel() {
       </> : <p>选择或导入一个课程包，查看发布前检查。</p>}
       {status && <p role="status">{status}</p>}</div>
     </div>
+    <TeacherFeedback />
+    <EvaluationPanel />
   </section>;
 }

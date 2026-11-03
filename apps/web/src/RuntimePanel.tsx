@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { LearningSession } from './api';
 import { useLearningActions } from './useLearningActions';
 import type { ExecutionRun } from './runtime-types';
+import HintFeedback from './HintFeedback';
 
 const labels: Record<string, string> = {
   queued: '排队中', running: '执行中', waiting_tool: '等待运行证据', finished: '已完成', failed: '服务未完成', cancelled: '已取消',
@@ -86,6 +87,7 @@ export default function RuntimePanel({ session, dirty, blocked, onLoadSample }: 
           {hint.result && <><p>{hint.result.message}</p>{hint.result.hypothesis && <p className="quiet">这是待你结合代码验证的诊断思路。</p>}
             {hint.result.sources.map(source => <details key={source.id}><summary>{source.source_id} · {source.section} · v{source.version}</summary><pre className="prose-text">{source.content}</pre></details>)}</>}
           <details><summary>查看本回合动作记录</summary><ol>{hint.trace.map((step, index) => <li key={index}>{step.action}{step.name ? ` · ${step.name}` : ''}{step.model ? ` · ${step.model}` : ''}{step.duration_ms ? ` · ${step.duration_ms}ms` : ''}</li>)}</ol></details>
+          {session && <HintFeedback sessionId={session.id} hintId={hint.id} />}
         </article>)}
       </div>
     </div>

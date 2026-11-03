@@ -1,5 +1,6 @@
 """学习历史保存可检查事件；纠正通过新事件追加，不修改过去记录。"""
 from uuid import UUID,uuid4,uuid5,NAMESPACE_URL
+from typing import Literal
 
 from fastapi import APIRouter,Query,Response
 from fastapi.encoders import jsonable_encoder
@@ -30,6 +31,8 @@ class Feedback(BaseModel):
     model_config=ConfigDict(extra='forbid')
     message:str=Field(min_length=1,max_length=2000)
     correction_of:UUID|None=None
+    category:Literal['learning_note','invalid_hint','wrong_citation','misdiagnosis']='learning_note'
+    hint_id:UUID|None=None
 
 
 @router.get('/sessions')
@@ -65,13 +68,23 @@ def feedback(session_id:UUID,body:Feedback,key:IntentKey,owner:Owner):
     with app_engine().connect() as connection: owned_session(connection,session_id,owner)
     def create(connection):
         session=owned_session(connection,session_id,owner)
+        workspace_id=session['current_workspace_version_id']
+        if body.category!='learning_note':
+            from labguide_api.agent_api import turns
+            hint=connection.execute(select(turns.c.workspace_version_id).where(turns.c.id==body.hint_id,
+                turns.c.session_id==session_id)).scalar_one_or_none()
+            if hint is None:raise APIError(404,'turn_not_found','Hint was not found in this session.')
+            workspace_id=hint
+        elif body.hint_id:
+            raise APIError(422,'invalid_request','A hint link requires a quality feedback category.')
         if body.correction_of:
             original=connection.execute(select(events.c.id).where(events.c.id==body.correction_of,
                 events.c.owner_id==owner,events.c.session_id==session_id)).first()
             if not original: raise APIError(404,'event_not_found','Event was not found.')
         row=connection.execute(insert(events).values(id=uuid4(),owner_id=owner,session_id=session_id,
-            workspace_version_id=session['current_workspace_version_id'],kind='correction' if body.correction_of else 'feedback',
-            payload={'message':body.message},correction_of=body.correction_of).returning(events)).mappings().one()
+            workspace_version_id=workspace_id,kind='hint_feedback' if body.category!='learning_note' else 'correction' if body.correction_of else 'feedback',
+            payload={'message':body.message,**({'category':body.category,'hint_id':str(body.hint_id)} if body.category!='learning_note' else {})},
+            correction_of=body.correction_of).returning(events)).mappings().one()
         return jsonable_encoder(dict(row))
     result=perform_intent(owner,f'/sessions/{session_id}/feedback',key,body.model_dump(mode='json'),create)
     return JSONResponse(status_code=201,content=result,headers={'Cache-Control':'no-store'})
