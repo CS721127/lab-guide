@@ -2,7 +2,8 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator,model_serializer
+from labguide_api.concepts import ConceptId
 
 
 class CreateSession(BaseModel):
@@ -47,6 +48,13 @@ class Exercise(BaseModel):
     materials: list[Material]
     public_test_suite: str
     public_tests: list[dict[str, str]]
+    concepts:list[ConceptId]=Field(default_factory=list,max_length=6)
+
+    @model_serializer(mode='wrap')
+    def preserve_legacy_snapshot(self,handler):
+        value=handler(self)
+        if not self.concepts:value.pop('concepts',None)
+        return value
 
 
 class Workspace(BaseModel):

@@ -9,6 +9,7 @@ from labguide_api.contracts import Exercise
 from labguide_api.database import ROOT, database_url
 from labguide_api.learning import canonical_hash
 from labguide_api.tables import courses, exercise_versions
+from labguide_api.concepts import bind_concepts
 
 
 def build_sample_snapshot() -> tuple[str, dict]:
@@ -52,6 +53,8 @@ def import_sample_course() -> dict:
             )).scalar_one()
             if previous != digest:
                 raise ValueError("Published exercise content changed. Publish a new version instead.")
+            manifest=yaml.safe_load((ROOT/'data/sample_courses/c_file_io_001/exercise.yaml').read_text())
+            bind_concepts(connection,snapshot['exercise_id'],snapshot['version'],manifest.get('concepts',[]))
         return {"exercise_id": snapshot["exercise_id"], "version": snapshot["version"],
                 "content_sha256": digest, "status": "imported" if inserted else "unchanged"}
     finally:

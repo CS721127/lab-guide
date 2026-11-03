@@ -37,6 +37,7 @@ def main() -> None:
         ([docker, "compose", "up", "-d", "--wait", "db"], "启动本项目数据库（保留数据卷）"),
         ([str(ROOT / ".venv/bin/alembic"), "upgrade", "head"], "应用尚未执行的数据库迁移"),
         ([str(python), "deploy/import_sample_course.py"], "确认示例课程版本已导入"),
+        ([str(python), "deploy/seed_concept_links.py"], "确认自编课程概念关系（不改写已发布快照）"),
         ([str(python), "deploy/prepare_agent_checkpoints.py"], "准备持久 Agent 检查点"),
         ([str(python), "deploy/enqueue_material_indexes.py"], "确认公开教材索引任务（复用已完成缓存）"),
     ]

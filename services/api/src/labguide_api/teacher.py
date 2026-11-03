@@ -16,6 +16,7 @@ from labguide_api.errors import APIError
 from labguide_api.learning import canonical_hash
 from labguide_api.tables import metadata,courses,exercise_versions,workspace_versions,sessions
 from labguide_api.material_index import enqueue_index,index_status,retry_index
+from labguide_api.concepts import bind_concepts
 
 router=APIRouter(prefix='/teacher',tags=['teacher'])
 Teacher=Annotated[dict,Depends(teacher_principal)]
@@ -172,6 +173,7 @@ def publish(identifier:UUID,teacher:Teacher):
         connection.execute(pg_insert(approvals).values(code_sha256=sha256(snapshot['starter_code'].encode()).hexdigest(),
             exercise_id=snapshot['exercise_id'],exercise_version=snapshot['version'],reviewed_by=teacher['id']).on_conflict_do_nothing())
         enqueue_index(connection,snapshot['exercise_id'],snapshot['version'])
+        bind_concepts(connection,snapshot['exercise_id'],snapshot['version'],snapshot.get('concepts',[]))
         return {'status':'published','exercise_id':snapshot['exercise_id'],'version':snapshot['version']}
 
 

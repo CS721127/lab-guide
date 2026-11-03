@@ -1,0 +1,7 @@
+{
+  "scope": "仅为项目自编旧课程补充人工概念关系，不改写已冻结正文、源码或测试。已有关系不能被覆盖。",
+  "items": [
+    {"exercise_id":"c-file-001","versions":["1.0.0"],"concepts":["file_io","eof_handling","error_handling","edge_cases"]},
+    {"exercise_id":"c-byte-001","versions":["1.0.0","1.0.1","1.0.2"],"concepts":["file_io","eof_handling","error_handling","byte_counting","text_encoding"]}
+  ]
+}
