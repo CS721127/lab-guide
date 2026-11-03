@@ -1,0 +1,52 @@
+name: 功能验证
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.11.1'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: python -m venv .venv
+      - run: .venv/bin/python -m pip install -r requirements.lock
+      - run: .venv/bin/python -m pip check
+      - run: .venv/bin/python -m pytest -q
+      - run: npm ci
+        working-directory: apps/web
+      - run: npm run build
+        working-directory: apps/web
+      - run: npm audit --audit-level=high
+        working-directory: apps/web
+  database-and-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: services/api/src
+      LABGUIDE_RETRIEVAL_MODE: bm25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python -m venv .venv
+      - run: .venv/bin/python -m pip install -r requirements.lock
+      - run: .venv/bin/python deploy/prepare_local_database.py
+      - run: docker compose up -d --wait db
+      - run: .venv/bin/python deploy/prepare_test_database.py
+      - run: LABGUIDE_DB_NAME=labguide_test .venv/bin/python -m pytest -q services/api/integration_tests
+      - run: .venv/bin/python deploy/pull_runner_image.py
+      - run: .venv/bin/python -m pytest -q services/runner/tests
+      - run: docker compose down
+        if: always()
