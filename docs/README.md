@@ -14,3 +14,5 @@
 | NVIDIA 模型与密钥 | [NVIDIA 接入指南](guides/nvidia.md) |
 | 具体设计决定 | `decisions/`，逐项记录背景、选择和限制 |
 | 检查及真实结果 | `reports/`；未执行的实验不会写成成功 |
+
+当前技术结论见[技术报告](reports/technical-report.md)与[模型实验](reports/model-experiments-2026-11-03.md)。实际操作见[学生指南](guides/student.md)、[教师指南](guides/teacher.md)。架构决策0004–0007分别说明后台任务、检索、证据边界和概念推荐。
