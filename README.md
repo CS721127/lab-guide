@@ -25,7 +25,7 @@ NVIDIA密钥仅放本机 `.env`，不进入前端或Git；聊天和向量共用�
 | --- | --- |
 | 原始目标与完成项 | [原始计划](docs/reference/LabGuide_Project_Plan_v1.0.md)、[清单](tasks/todo.md)、[需求映射](tasks/requirements-matrix.md) |
 | 后续怎样推进 | [当前路线图](tasks/roadmap-2026-11-03.md) |
-| 现在亲自评审 | [本地审核清单](docs/review/local-review.md)、[提示质量量表](docs/review/hint-rubric.md) |
+| 第一次上手评审 | [先做这5个检查](docs/review/start-here.md)；完整[审核清单](docs/review/local-review.md)与[提示量表](docs/review/hint-rubric.md)按需使用 |
 | 做了什么以及为什么 | [早期过程](docs/process/2026-11-01.md)、[本轮过程](docs/process/2026-11-03.md)、[架构决策](docs/decisions/0004-durable-execution-and-agent.md) |
 | 结构与读代码顺序 | [系统结构](docs/architecture/system-overview.md)、[代码导读](docs/guides/code-reading.md) |
 | 实际使用 | [学生](docs/guides/student.md)、[教师](docs/guides/teacher.md) |

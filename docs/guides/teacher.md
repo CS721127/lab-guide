@@ -10,6 +10,8 @@ PYTHONPATH=services/api/src .venv/bin/python deploy/create_teacher.py --username
 
 密码只写入被Git忽略的 `.local/teacher-account.json`，权限0600；自行打开后登录，不要把它放入聊天、截图、公开文档或Git。脚本不会重置已有账户或修改已有账户角色。页面登录后才显示教师管理区。
 
+登录后点击顶部“教师工具”，再选择“课程发布”“代码审阅”“提示反馈”或“开发实验”。每次只展示一项任务，切换时保留表单内容。课程列表优先展示已有版本；新包从“导入新课程包”展开，回滚从“切换已发布版本（回滚）”展开。
+
 ## 课程包与发布
 
 课程包JSON包含 `course_id`、`title`、`public_snapshot`、`private_cases`、`reference_code`。`public_snapshot`是学生可见的题目、起始代码、资料与公开用例；私有内容放在后两个字段，不能把带teacher可见性标签的材料混入公开资料。
