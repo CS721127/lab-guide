@@ -13,14 +13,13 @@ from labguide_api.database import app_engine
 from labguide_api.errors import APIError
 from labguide_api.learning import Owner, IntentKey, owned_session, perform_intent, intent_lock_id
 from labguide_api.model_budget import daily_limit,today_usage
-from labguide_api.nvidia import model_settings
 from labguide_api.tables import metadata,sessions
 from labguide_api.project_context import latest_declaration
 
 router=APIRouter(tags=['agent'])
 turns=Table('agent_turns',metadata,
     Column('id',Uuid,primary_key=True),Column('session_id',Uuid),Column('workspace_version_id',Uuid),
-    Column('message',Text),Column('hint_level',String(32)),Column('status',String(20)),Column('project_context',JSONB),
+    Column('message',Text),Column('hint_level',String(32)),Column('status',String(20)),Column('project_context',JSONB),Column('allowed_providers',JSONB),
     Column('attempt_id',Uuid),Column('lease_expires_at',DateTime(timezone=True)),Column('waiting_run_id',Uuid),
     Column('result',JSONB),Column('trace',JSONB),Column('error_code',String(64)),
     Column('created_at',DateTime(timezone=True)),Column('finished_at',DateTime(timezone=True)))
@@ -32,11 +31,12 @@ class RequestHint(BaseModel):
     message:str=Field(min_length=1,max_length=2000)
     hint_level:Literal['conceptual','location','guided_next_step']='conceptual'
     expected_project_context_id:UUID|None=None
+    allowed_providers:list[Literal['google','nvidia','groq']]=Field(default_factory=lambda:['nvidia'],min_length=1,max_length=3)
 
 
 def turn_view(row,current_id):
     return jsonable_encoder({key:row[key] for key in ('id','session_id','workspace_version_id','message',
-        'hint_level','status','result','trace','error_code','created_at','finished_at','project_context')} |
+        'hint_level','status','result','trace','error_code','created_at','finished_at','project_context','allowed_providers')} |
         {'is_current':row['workspace_version_id']==current_id})
 
 
@@ -50,10 +50,9 @@ def owned_turn(connection,identifier,owner):
 @router.get('/model/status')
 def model_status(response:Response,owner:Owner):
     response.headers['Cache-Control']='no-store'
-    config=model_settings()
+    from labguide_api.llm_gateway import status
     with app_engine().connect() as connection:
-        return {'provider':'NVIDIA','configured':bool(config['api_key']),'model':config['model'],
-                'daily_used':today_usage(connection),'daily_limit':daily_limit(),'paid_fallback':False,'free_only':True}
+        return status(connection,owner)
 
 
 @router.post('/sessions/{session_id}/agent-turns',status_code=202)
@@ -68,8 +67,9 @@ def request_hint(session_id:UUID,body:RequestHint,key:IntentKey,owner:Owner):
         declaration=latest_declaration(connection,session_id)
         if (declaration['id'] if declaration else None)!=(str(body.expected_project_context_id) if body.expected_project_context_id else None):
             raise APIError(409,'project_context_conflict','Project context changed. Read the saved revision before asking.')
-        if not model_settings()['api_key']:
-            raise APIError(503,'model_not_configured','Configure the NVIDIA key locally.')
+        from labguide_api.llm_gateway import eligible_specs
+        if not eligible_specs(body.allowed_providers):
+            raise APIError(503,'model_not_configured','No approved free provider is configured in the allowed pool.')
         active=connection.execute(select(turns.c.id).where(turns.c.session_id==session_id,
             turns.c.status.in_(('queued','running','waiting_tool')))).first()
         if active: raise APIError(409,'hint_in_progress','Wait for the current hint.')

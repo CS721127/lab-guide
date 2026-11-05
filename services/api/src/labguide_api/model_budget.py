@@ -1,9 +1,10 @@
 """先在数据库预留一次请求，再请求 NVIDIA；未知结果不自动重试。"""
 import os
+import json
 from uuid import uuid4
 
 from dotenv import dotenv_values
-from sqlalchemy import Column, DateTime, String, Table, Text, Uuid, func, insert, select, text, update
+from sqlalchemy import Column, DateTime, Integer, String, Table, Text, Uuid, func, insert, select, text, update
 from sqlalchemy.dialects.postgresql import JSONB
 
 from labguide_api.database import ROOT, app_engine
@@ -14,6 +15,7 @@ from labguide_api.tables import metadata
 requests = Table("model_requests", metadata,
     Column("id", Uuid, primary_key=True), Column("owner_id", Uuid), Column("request_sha256", String(64)),
     Column("model", Text), Column("status", String(16)), Column("response", JSONB),
+    Column("provider",String(16)),Column("reserved_tokens",Integer),
     Column("error_code", String(64)), Column("created_at", DateTime(timezone=True)))
 
 
@@ -41,7 +43,7 @@ def call_model(owner, messages, *, tools=None, request_id=None, max_tokens=1024)
     return reserved_call(owner,payload,settings['model'],lambda:client.complete(messages,tools=tools,max_tokens=max_tokens),request_id=request_id)
 
 
-def reserved_call(owner,payload,model,invoke,*,request_id=None):
+def reserved_call(owner,payload,model,invoke,*,request_id=None,provider='nvidia',reserved_tokens=0,admit=None):
     identifier = request_id or uuid4()
     digest = canonical_hash(payload)
     with app_engine().begin() as connection:
@@ -55,8 +57,14 @@ def reserved_call(owner,payload,model,invoke,*,request_id=None):
             raise ModelError(previous["error_code"] or "model_request_outcome_unknown")
         if today_usage(connection) >= daily_limit():
             raise ModelError("model_budget_exhausted")
+        if admit:
+            admit(connection)
+        else:
+            from labguide_api.llm_gateway import admit_provider,quota_spec
+            reserved_tokens=reserved_tokens or len(json.dumps(payload,ensure_ascii=False).encode())+4608
+            admit_provider(connection,owner,quota_spec(provider),reserved_tokens)
         connection.execute(insert(requests).values(id=identifier, owner_id=owner,
-            request_sha256=digest, model=model, status="reserved"))
+            request_sha256=digest, model=model, status="reserved",provider=provider,reserved_tokens=reserved_tokens))
     try:
         result = invoke()
     except ModelError as error:

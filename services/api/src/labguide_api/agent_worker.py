@@ -36,6 +36,7 @@ def process_agent_one():
                     lease_expires_at=func.clock_timestamp()+text("INTERVAL '480 seconds'")))
             graph=build_graph(saver)
             config={'configurable':{'thread_id':str(identifier)},'recursion_limit':12}
+            routing=[]
             try:
                 snapshot=graph.get_state(config)
                 if snapshot.values and not snapshot.next:
@@ -53,12 +54,13 @@ def process_agent_one():
                     'finished_at':None if waiting else func.now()}
             except ModelError as error:
                 values={'status':'failed','error_code':error.code,'finished_at':func.now(),'lease_expires_at':None}
+                routing=getattr(error,'routing',[])
             except Exception:
                 values={'status':'failed','error_code':'agent_internal_error','finished_at':func.now(),'lease_expires_at':None}
             if values['status']=='failed':
                 try:visible=graph.get_state(config).values.get('trace',[])
                 except Exception:visible=[]
-                values['trace']=visible+[{'action':'stopped','reason':values['error_code']}]
+                values['trace']=visible+[{'action':'stopped','reason':values['error_code'],'routing':routing}]
             with app_engine().begin() as connection:
                 accepted=connection.execute(update(turns).where(turns.c.id==identifier,turns.c.attempt_id==attempt,
                     turns.c.lease_expires_at>=func.clock_timestamp()).values(**values)).rowcount

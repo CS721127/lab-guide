@@ -9,7 +9,8 @@ docker compose up -d --wait db
 .venv/bin/alembic upgrade head
 .venv/bin/alembic current
 PYTHONPATH=services/api/src .venv/bin/python deploy/import_sample_course.py
-.venv/bin/python -m pytest services/api/integration_tests/test_database.py -q
+PYTHONPATH=services/api/src .venv/bin/python deploy/prepare_test_database.py
+LABGUIDE_DB_NAME=labguide_test .venv/bin/python -m pytest services/api/integration_tests/test_database.py -q
 ```
 
 The preparation command creates local secrets once and preserves existing

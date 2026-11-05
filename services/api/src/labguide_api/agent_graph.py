@@ -14,7 +14,7 @@ from labguide_api.execution import SubmitRun,submit
 from labguide_api.errors import APIError
 from labguide_api.hint_guard import parse_hint
 from labguide_api.learning import exercise_snapshot,owned_session
-from labguide_api.model_budget import call_model
+from labguide_api.llm_gateway import generate as call_model
 from labguide_api.nvidia import ModelError
 from labguide_api.project_context import context_basis
 from labguide_api.retrieval import retrieve,prepare_retrieval
@@ -31,6 +31,7 @@ class AgentState(TypedDict,total=False):
     pending_tools:list
     trace:list
     result:dict
+    tool_provider:str
 
 
 TOOLS=[{'type':'function','function':{'name':'run_public_tests',
@@ -104,14 +105,17 @@ def decide(state):
     if state['calls']>=3: raise ModelError('turn_step_budget_exhausted')
     turn=state['turn']
     result=call_model(UUID(turn['owner_id']),state['messages'],tools=TOOLS,
-        request_id=uuid5(UUID(turn['id']),f"model-{state['calls']}"),max_tokens=4096)
+        request_id=uuid5(UUID(turn['id']),f"model-{state['calls']}"),max_tokens=4096,
+        allowed_providers=[state['tool_provider']] if state.get('tool_provider') else turn.get('allowed_providers',['nvidia']))
     message={'role':'assistant','content':result['content'] or None}
     if result['tool_calls']: message['tool_calls']=result['tool_calls']
-    trace=state['trace']+[{'action':'model','model':result['model'],'usage':result['usage'],'duration_ms':result['duration_ms']}]
+    trace=state['trace']+[{'action':'model','provider':result['provider'],'model':result['model'],'routing':result['routing'],
+        'usage':result['usage'],'duration_ms':result['duration_ms']}]
     answer=None
     if not result['tool_calls']:
         answer=parse_hint(result['content'],state['sources'],turn['hint_level'],state['verified'],public_passed=state.get('public_passed',False))
     return {'messages':state['messages']+[message],'calls':state['calls']+1,
+            'tool_provider':result['provider'],
             'pending_tools':result['tool_calls'],'result':answer,'trace':trace}
 
 
