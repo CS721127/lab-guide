@@ -6,6 +6,8 @@
 
 **2026-11-03：Mac学习闭环和NVIDIA免费端点已真实验证。** 学生账户隔离、持久LangGraph、课程检索、公开运行、独立验收及可纠正历史可用。教师API和浏览器导入/回归/发布/回滚已通过，新增提示质量反馈、教师复核回复和开发实验面板。公网部署按用户要求暂缓。
 
+**本轮增量：** 学生可保存目标/当前工作/卡点，提示绑定提交时说明与代码版本；Agent经本地多服务商网关调度。真实NVIDIA回合已完成，Google/Groq接口与模拟切换可检查，但尚缺密钥和真实质量评审；remote lab/SQLite/云端Secrets仍是后续。[项目上下文](docs/guides/ai-project-context.md)、[网关说明](docs/guides/llm-gateway.md)、[新增上手检查](docs/review/start-here.md)。
+
 ## 启动
 
 Docker Desktop运行、依赖已安装时：
@@ -17,7 +19,7 @@ cd /path/to/LabGuide
 
 打开 <http://127.0.0.1:5180/>。启动器保留数据、应用新迁移，启动API、页面与独立worker。Ctrl+C只停止本次进程，数据库保留。首次安装见[Mac手册](docs/development/local-mac.md)。
 
-NVIDIA密钥仅放本机 `.env`，不进入前端或Git；聊天和向量共用每天200次开发上限（用户已授权提高，仅调用核对过的免费端点），不自动模型重试、无付费后备。见[NVIDIA指南](docs/guides/nvidia.md)。
+模型密钥仅放后端本机 `.env`，不进入前端或Git；聊天、向量与故障切换共用每天200次物理请求开发上限，学生另限15次。不重发未知结果，不启用付费后备；明确限流/故障可在已允许的合格池内跨家尝试。见[NVIDIA指南](docs/guides/nvidia.md)与[多服务商指南](docs/guides/llm-gateway.md)。
 
 ## 建议阅读
 

@@ -13,6 +13,8 @@
 | 审核、授权与教师真实验证 | [11月3日过程](process/2026-11-03.md) |
 | Mac 启动、保存与恢复 | [本地手册](development/local-mac.md) |
 | NVIDIA 模型与密钥 | [NVIDIA 接入指南](guides/nvidia.md) |
+| AI如何理解学生项目 | [项目上下文与使用方法](guides/ai-project-context.md) |
+| Demo v1.2多服务商与后续remote lab | [本地网关指南](guides/llm-gateway.md)、[专项计划](../tasks/gateway-v1.2-local.md)、[本轮过程](process/2026-11-04-gateway.md) |
 | 具体设计决定 | `decisions/`，逐项记录背景、选择和限制 |
 | 检查及真实结果 | `reports/`；未执行的实验不会写成成功 |
 
