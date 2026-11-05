@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, RequestError } from './api';
-import type { Capabilities, ExecutionRun, Hint, ModelStatus } from './runtime-types';
+import type { Capabilities, ExecutionRun, Hint, ModelStatus, ProjectBasis } from './runtime-types';
 
 type Pending = { path: string; body: object; key: string };
 function readPending(sessionId?: string): Pending | null {
@@ -13,6 +13,7 @@ export function useLearningActions(sessionId: string | undefined) {
   const [hints, setHints] = useState<Hint[]>([]);
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [model, setModel] = useState<ModelStatus | null>(null);
+  const [projectContext, setProjectContext] = useState<ProjectBasis | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -28,12 +29,13 @@ export function useLearningActions(sessionId: string | undefined) {
     if (activeSession.current !== sessionId) return;
     setCapabilities(capabilities); setModel(model);
     if (sessionId) {
-      const [runs, hints] = await Promise.all([
+      const [runs, hints, context] = await Promise.all([
         api<{ items: ExecutionRun[] }>(`/sessions/${sessionId}/runs`),
         api<{ items: Hint[] }>(`/sessions/${sessionId}/hints`),
+        api<ProjectBasis>(`/sessions/${sessionId}/project-context`),
       ]);
       if (activeSession.current !== sessionId) return;
-      setRuns(runs.items); setHints(hints.items);
+      setRuns(runs.items); setHints(hints.items); setProjectContext(context);
     }
     setLoading(false);
   }
@@ -41,7 +43,7 @@ export function useLearningActions(sessionId: string | undefined) {
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
-    setRuns([]); setHints([]); pending.current = readPending(sessionId);
+    setRuns([]); setHints([]); setProjectContext(null); pending.current = readPending(sessionId);
     setLoading(true);
     const poll = async () => {
       if (cancelled) return;
@@ -69,6 +71,7 @@ export function useLearningActions(sessionId: string | undefined) {
       const code = error instanceof RequestError ? error.code : '';
       const messages: Record<string, string> = {
         workspace_conflict: '代码已更新，请保存并刷新当前版本。', hint_in_progress: '上一个提示仍在处理，请稍候。',
+        project_context_conflict: '项目说明已在别处更新，请核对下方保存的说明后重新提问。',
         model_budget_exhausted: '今日模型请求上限已到，代码运行仍可使用。', execution_limit: '排队任务已达上限，请等待。',
         model_not_configured: '请在本地配置 NVIDIA 密钥。', request_in_progress: '同一次请求正在处理，可以稍后重试。',
       };
@@ -80,5 +83,5 @@ export function useLearningActions(sessionId: string | undefined) {
     } finally { setBusy(false); inFlight.current = false; }
   }
 
-  return { runs, hints, capabilities, model, error, busy, loading, hasPending: pending.current !== null, submit };
+  return { runs, hints, capabilities, model, projectContext, refresh, error, busy, loading, hasPending: pending.current !== null, submit };
 }

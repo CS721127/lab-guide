@@ -3,7 +3,7 @@ import { api } from './api';
 import type { Workspace } from './api';
 
 type Session = { id: string; exercise_id: string; exercise_version: string; created_at: string };
-type Event = { id: string; kind: string; payload: { message?: string; outcome?: string; kind?: string }; correction_of: string | null; created_at: string };
+type Event = { id: string; kind: string; payload: { message?: string; outcome?: string; kind?: string; goal?: string; current_work?: string; blocker?: string }; correction_of: string | null; created_at: string };
 type Page<T> = { items: T[]; next_cursor: string | number | null };
 type Lesson = { exercise_id: string; version: string; title: string; recommendation_reason?: string; previously_verified?: boolean };
 const lessonTitle = (item: Lesson) => item.exercise_id === 'c-file-001' ? '统计文件中的行数' : item.title;
@@ -49,7 +49,7 @@ export default function HistoryPanel({ sessionId, onRestore, active }: { session
       const link = document.createElement('a'); link.href = url; link.download = `labguide-${sessionId}.json`; link.click(); URL.revokeObjectURL(url);
     } catch { setStatus('导出失败，请稍后重试。'); }
   }
-  const labels: Record<string, string> = { execution_observed: '执行观察', hint_delivered: '已提供提示', feedback: '学习说明', correction: '纠正说明', hint_feedback: '提示质量反馈', feedback_review: '教师复核回复' };
+  const labels: Record<string, string> = { execution_observed: '执行观察', hint_delivered: '已提供提示', feedback: '学习说明', correction: '纠正说明', hint_feedback: '提示质量反馈', feedback_review: '教师复核回复', project_context: '项目说明修订' };
   return <section className="panel history-panel" aria-labelledby="history-title">
     <div className="panel-heading"><h2 id="history-title">课程与学习记录</h2><button onClick={() => void refresh().catch(() => setStatus('暂时无法刷新。'))}>刷新记录</button></div>
     <div className="panel-body history-grid">
@@ -63,7 +63,7 @@ export default function HistoryPanel({ sessionId, onRestore, active }: { session
       </div>
       <div><h3>可纠正的学习记录</h3><p className="quiet">记录实际观察和你的说明，不把一次错误当作长期能力判断。</p>
         {events.items.map(item => <article className="history-event" key={item.id}><strong>{labels[item.kind] ?? item.kind}</strong><time>{new Date(item.created_at).toLocaleString('zh-CN')}</time>
-          <p>{item.payload.message || (item.payload.outcome ? `检查结果：${item.payload.outcome}` : '已记录本次操作。')}</p>
+          <p>{item.kind === 'project_context' ? `目标：${item.payload.goal || '未填写'}；当前工作：${item.payload.current_work || '未填写'}；卡点：${item.payload.blocker || '未填写'}` : item.payload.message || (item.payload.outcome ? `检查结果：${item.payload.outcome}` : '已记录本次操作。')}</p>
           {item.correction_of && <p className="quiet">{item.kind === 'feedback_review' ? '关联反馈' : '纠正记录'} {item.correction_of.slice(0, 8)}</p>}<button onClick={() => setCorrection(item.id)}>补充或纠正这条</button></article>)}
         {events.next_cursor && <button onClick={() => void loadMore(`/sessions/${sessionId}/history`, events, setEvents)}>更多学习事件</button>}
         {sessionId && <form onSubmit={event => { event.preventDefault(); void feedback(); }}>
