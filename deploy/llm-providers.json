@@ -1,0 +1,10 @@
+{
+  "policy_version": "local-demo-v1.2-1",
+  "checked_on": "2026-11-04",
+  "providers": [
+    {"id":"google","model":"gemini-3.8-flash","endpoint":"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions","key_env":"GEMINI_API_KEY","priority":0,"quality":"pending","rpm":2,"rpd":40,"tpm":80000,"tpd":400000,"source":"https://ai.google.dev/gemini-api/docs/pricing"},
+    {"id":"nvidia","model":"minimaxai/minimax-m3.1-flash","endpoint":"https://integrate.api.nvidia.com/v1/chat/completions","key_env":"NVIDIA_API_KEY","priority":1,"quality":"existing_local_baseline","rpm":10,"rpd":200,"tpm":200000,"tpd":2000000,"source":"https://build.nvidia.com/minimaxai/minimax-m3.1-flash"},
+    {"id":"groq","model":"openai/gpt-oss-20b","endpoint":"https://api.groq.com/openai/v1/chat/completions","key_env":"GROQ_API_KEY","priority":2,"quality":"pending","rpm":2,"rpd":40,"tpm":8000,"tpd":100000,"source":"https://console.groq.com/docs/model/openai/gpt-oss-20b"}
+  ],
+  "note":"这些是项目保守防护值，不是供应商保证额度；Google/Groq还须在账户控制台核对免费层并完成人工质量评审。NVIDIA保留已有本地原型基线，不代表教学质量已独立评分。"
+}

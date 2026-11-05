@@ -12,8 +12,9 @@ ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions"
 
 
 class ModelError(RuntimeError):
-    def __init__(self, code):
+    def __init__(self, code, *, retry_after=None):
         self.code = code
+        self.retry_after = retry_after
         super().__init__(code)
 
 
@@ -51,23 +52,7 @@ class NvidiaClient:
         try:
             from labguide_api.provider_http import provider_json
             result=provider_json(ENDPOINT,payload,self.api_key,transport=self.transport)
-            choice = result["choices"][0]
-            if choice.get("finish_reason") == "length":
-                raise ModelError("model_output_incomplete")
-            message = choice["message"]
-            content = message.get("content") or ""
-            tools = message.get("tool_calls") or []
-            if not isinstance(content, str) or not isinstance(tools, list) or (not content and not tools):
-                raise ModelError("model_invalid_response")
-            if '<think>' in content or '</think>' in content or len(tools) > 3:
-                raise ModelError("model_invalid_response")
-            visible_tools = [{"id": item["id"], "type": "function", "function": {
-                "name": item["function"]["name"], "arguments": item["function"]["arguments"],
-            }} for item in tools]
-            usage = result.get("usage", {})
-            usage = {key:value for key,value in usage.items()
-                     if key in ("prompt_tokens", "completion_tokens", "total_tokens") and type(value) is int}
-            return {"content": content, "tool_calls": visible_tools, "model": result.get("model", self.model),
-                    "usage": usage, "duration_ms": round((time.monotonic()-started)*1000)}
+            from labguide_api.chat_provider import normalize_response
+            return normalize_response(result,self.model,started)
         except (ValueError, KeyError, IndexError, TypeError):
             raise ModelError("model_invalid_response") from None
