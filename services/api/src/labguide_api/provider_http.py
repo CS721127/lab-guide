@@ -44,5 +44,6 @@ def provider_json(endpoint,payload,api_key,*,transport=None,timeout_seconds=90,r
                         if len(data)>response_limit:raise ModelError(large_code)
                     return json.loads(data)
     try:return asyncio.run(receive())
+    except json.JSONDecodeError:raise ModelError('model_invalid_response') from None
     except (TimeoutError,httpx.TimeoutException):raise ModelError('model_timeout') from None
     except httpx.HTTPError:raise ModelError('model_transport_unknown') from None

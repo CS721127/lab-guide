@@ -68,9 +68,8 @@ def prepare(state):
             workspace_versions.c.session_id==UUID(turn['session_id']))).scalar_one()
         basis=context_basis(connection,session,UUID(turn['workspace_version_id']),declaration)
         sources=retrieve(connection,session['exercise_id'],session['exercise_version'],query,owner=UUID(turn['owner_id']))
-        evidence=connection.execute(select(runs).where(runs.c.session_id==UUID(turn['session_id']),
-            runs.c.workspace_version_id==UUID(turn['workspace_version_id']),runs.c.kind=='public')
-            .order_by(runs.c.created_at.desc()).limit(1)).mappings().one_or_none()
+        evidence=connection.execute(select(runs).where(runs.c.id==UUID(basis['public_execution']['id']))
+            ).mappings().one() if basis['public_execution'] else None
         verified=basis['independent_verification_passed']
         previous=connection.execute(select(turns.c.id,turns.c.workspace_version_id,turns.c.result,turns.c.project_context).where(
             turns.c.session_id==UUID(turn['session_id']),turns.c.status=='finished')

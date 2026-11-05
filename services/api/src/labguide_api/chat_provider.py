@@ -28,7 +28,11 @@ def normalize_response(result, model, started):
             if not all(isinstance(value,str) for value in (item['id'],function['name'],function['arguments'])):
                 raise ModelError('model_invalid_response')
             call={'id':item['id'],'type':'function','function':{'name':function['name'],'arguments':function['arguments']}}
-            if isinstance(item.get('extra_content'),dict): call['extra_content']=item['extra_content']
+            extra=item.get('extra_content',{})
+            google=extra.get('google',{}) if isinstance(extra,dict) else {}
+            signature=google.get('thought_signature') if isinstance(google,dict) else None
+            if isinstance(signature,str) and len(signature)<=8192:
+                call['extra_content']={'google':{'thought_signature':signature}}
             normalized.append(call)
         usage={key:value for key,value in result.get('usage',{}).items()
                if key in ('prompt_tokens','completion_tokens','total_tokens') and type(value) is int and value>=0}

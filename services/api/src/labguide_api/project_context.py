@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import insert, select
 
 from labguide_api.database import app_engine
@@ -22,6 +22,14 @@ class SaveProjectContext(BaseModel):
     goal: str = Field(default='', max_length=800)
     current_work: str = Field(default='', max_length=800)
     blocker: str = Field(default='', max_length=800)
+
+    @field_validator('goal','current_work','blocker')
+    @classmethod
+    def valid_text(cls,value):
+        if '\0' in value:raise ValueError('NUL is not supported')
+        try:value.encode('utf-8')
+        except UnicodeEncodeError:raise ValueError('Use valid UTF-8 text') from None
+        return value
 
 
 def latest_declaration(connection, session_id):

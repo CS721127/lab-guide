@@ -32,7 +32,7 @@ def test_compatible_provider_preserves_only_visible_answer_and_tool_state(provid
         assert body['tools'][0]['function']['name']=='retrieve_materials'
         return httpx.Response(200,json={'choices':[{'finish_reason':'tool_calls','message':{
             'reasoning_content':'private reasoning','content':None,'tool_calls':[{'id':'t1','type':'function',
-            'function':{'name':'retrieve_materials','arguments':'{"query":"EOF"}'},'extra_content':{'google':{'thought_signature':'opaque-state'}}}]}}]})
+            'function':{'name':'retrieve_materials','arguments':'{"query":"EOF"}'},'extra_content':{'google':{'thought_signature':'opaque-state'},'reasoning_content':'private reasoning'}}]}}]})
     client=CompatibleProvider(api_key='fake',model='test',endpoint=endpoint,provider=provider,transport=httpx.MockTransport(serve))
     response=client.complete([{'role':'user','content':'test'}],tools=[{'type':'function','function':{'name':'retrieve_materials'}}],max_tokens=9999)
     assert response['tool_calls'][0]['extra_content']['google']['thought_signature']=='opaque-state'
@@ -44,3 +44,9 @@ def test_content_filter_cannot_be_interpreted_as_an_empty_answer():
     import time
     with pytest.raises(ModelError,match='model_safety_refusal'):
         normalize_response({'choices':[{'finish_reason':'content_filter','message':{}}]},'test',time.monotonic())
+
+
+def test_invalid_provider_json_is_a_visible_model_error():
+    transport=httpx.MockTransport(lambda request:httpx.Response(200,text='invalid json'))
+    with pytest.raises(ModelError,match='model_invalid_response'):
+        provider_json('https://example.invalid',{},'fake',transport=transport)
