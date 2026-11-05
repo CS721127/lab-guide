@@ -52,7 +52,7 @@ def check_database() -> None:
         for table, column in (("courses", "id"), ("exercise_versions", "snapshot"),
                               ("sessions", "id"), ("workspace_versions", "code"),
                               ("request_intents", "key"),("execution_runs","id"),("agent_turns","id"),
-                              ("model_requests","id"),("learning_events","id"),("users","id"),
+                              ("agent_turns","project_context"),("model_requests","id"),("learning_events","id"),("users","id"),
                               ("course_packages","id"),("package_checks","id"),("material_index_jobs","id")):
             connection.execute(text(f"SELECT {column} FROM public.{table} LIMIT 0"))
 
