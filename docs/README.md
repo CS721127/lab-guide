@@ -7,6 +7,7 @@
 | 原始项目目标 | [项目计划书](reference/LabGuide_Project_Plan_v1.0.md) |
 | 当前进度与未完成项 | [执行清单](../tasks/todo.md) |
 | 用户第一次上手评审 | [5分钟、5个检查](review/start-here.md)；完整[审核清单](review/local-review.md)与[提示量表](review/hint-rubric.md)按需使用 |
+| 直接开始评审一条真实提示 | [真实提示、代码与证据包](review/first-real-hint.md)，[本轮过程](process/review-packet.md) |
 | 文件夹和各组件为什么这样分 | [系统结构](architecture/system-overview.md) |
 | 当前架构之后怎样推进 | [后续路线图](../tasks/roadmap-2026-11-03.md) |
 | 每一步做了什么、为什么和结果 | [本次过程](process/2026-11-01.md)，历史记录在 `development/` |

@@ -51,7 +51,13 @@ PYTHONPATH=services/api/src .venv/bin/python deploy/check_provider_quality.py --
 
 配置与免费账户确认完成后，加`--run`每次追加1个开发案例，也可用`--limit`指定本次上限。脚本使用冻结的6个开发样例、真实容器公开结果和BM25章节；最后做真实工具往返，最多另需2次模型请求。重复同一名称会跳过已记录案例；失败保留，不自动重跑。新一轮明确换名称。
 
-报告在docs/reports/gateway-quality-google-first.json。逐例人工填写review的5项0–2分：诊断、概念、下一步、引用支持、不泄露完整解答，同时填写reviewer、reviewed_at。每项至少1分、每例总分至少8/10，6例均完成且守卫与工具往返通过，才可显式许可：
+报告在docs/reports/gateway-quality-google-first.json。新记录同时保存模型实际看到的题目、代码、资料和公开输出。可以先导出可读材料：
+
+```sh
+PYTHONPATH=services/api/src .venv/bin/python deploy/export_hint_review.py --report docs/reports/gateway-quality-google-first.json --output docs/review/google-first.md
+```
+
+你可在聊天提交样例编号、五项分数和理由，由维护者将真实评分记入原报告；无需自己编辑JSON。评分为诊断、概念、下一步、引用支持、不泄露完整解答五项0–2分，记录reviewer、reviewed_at。每项至少1分、每例总分至少8/10，6例均完成且实际输入/公开证据齐备、守卫与工具往返通过，才可显式许可：
 
 ```sh
 PYTHONPATH=services/api/src .venv/bin/python deploy/check_provider_quality.py --provider google --name first --approve

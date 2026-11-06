@@ -12,6 +12,8 @@ def validate_quality_review(report):
         if {row['case_id'] for row in report['records']}!=set(CASE_IDS) or len(report['records'])!=len(CASE_IDS):return False
         for row in report['records']:
             if row['status']!='completed' or row['guard_passed'] is not True:return False
+            context=row.get('context',{})
+            if not all(key in context for key in ('task','code','public_execution','sources')):return False
             scores=row['review']
             if set(scores)!=set(DIMENSIONS):return False
             if any(type(scores[name]) is not int or not 1<=scores[name]<=2 for name in DIMENSIONS):return False

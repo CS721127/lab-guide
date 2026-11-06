@@ -69,7 +69,8 @@ hint必须引用给定章节。没有独立验收证据不宣称完成。'''
         code=(ROOT/'evals/dataset'/case['code_path']).read_text()
         public=run_code(code,case['public_tests'],reviewed_only=False)
         context=blind_context(case,'B2',public)
-        row={'case_id':identifier,'review':{name:None for name in DIMENSIONS},'public_outcome':public['outcome']}
+        row={'case_id':identifier,'review':{name:None for name in DIMENSIONS},'public_outcome':public['outcome'],
+             'context':context}
         try:
             response=call(identifier,[{'role':'system','content':system},{'role':'user','content':json.dumps(context,ensure_ascii=False)}])
             row.update(status='completed',response=response,guard_passed=False)
