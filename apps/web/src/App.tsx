@@ -5,6 +5,8 @@ import AccountPanel from './AccountPanel';
 import HistoryPanel from './HistoryPanel';
 import TeacherPanel from './TeacherPanel';
 import { useLearningActions } from './useLearningActions';
+import StudySidebar, { studyPanels } from './StudySidebar';
+import type { StudyPanel } from './StudySidebar';
 
 const views = { learn: '学习工作区', history: '学习记录', teacher: '教师工具' };
 type View = keyof typeof views;
@@ -14,6 +16,10 @@ export default function App() {
   const learning = useLearningActions(work.session?.id);
   const [view, setView] = useState<View>('learn');
   const [teacher, setTeacher] = useState(false);
+  const [panel, setPanel] = useState<StudyPanel>('chat');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const title = work.exercise?.exercise_id === 'c-file-001' ? '统计文件中的行数' : work.exercise?.title ?? 'C 编程练习';
+  function navigate(next: View, section?: StudyPanel) { setView(next); if (section) setPanel(section); setSidebarOpen(false); }
   const size = new TextEncoder().encode(work.code).length;
   const tooLarge = size > 65536;
   const workspace = work.session?.workspace;
@@ -29,51 +35,39 @@ export default function App() {
   else if (work.pending) nextAction = '先确认上次保存的结果。';
   else if (!work.session) nextAction = '第一步：点击“开始这道练习”。';
   else if (work.dirty) nextAction = '下一步：保存修改，再运行公开测试。';
-  else if (learning.hasPending) nextAction = '上次操作结果待确认，请点击下方“重试上一次操作”。';
+  else if (learning.hasPending) nextAction = '上次操作结果待确认，请点击“重试上一次操作”。';
   else if (learning.loading) nextAction = '正在读取这个版本的运行和提示记录…';
   else if (verified) nextAction = '当前版本已验收，可在“学习记录”选择相关练习。';
-  else if ([publicRun, verification].some(run => run && ['queued','running'].includes(run.status))) nextAction = '测试正在执行，请在下方查看进度。';
+  else if ([publicRun, verification].some(run => run && ['queued','running'].includes(run.status))) nextAction = '测试正在执行，可在运行结果中查看进度。';
   else if (!codeApproved && !approvalBound) nextAction = '正在确认当前版本的执行权限，请稍候…';
-  else if (!codeApproved) nextAction = demo ? '这份代码尚待审阅；可载入演示错误体验，或查看下方待审编号。' : '这份代码尚待维护者审阅，请查看下方待审编号。';
-  else if (verification?.outcome === 'infrastructure_error') nextAction = '验收服务暂未给出结论，请查看下方状态。';
+  else if (!codeApproved) nextAction = demo ? '这份代码尚待审阅；可载入演示错误体验，或在运行结果中查看待审编号。' : '这份代码尚待维护者审阅，请在运行结果中查看待审编号。';
+  else if (verification?.outcome === 'infrastructure_error') nextAction = '验收服务暂未给出结论，请在运行结果中查看状态。';
   else if (verification?.status === 'finished' && verification.outcome !== 'passed') nextAction = '独立验收未通过，请检查边界情况，修改后重新运行。';
   else if (publicRun?.outcome === 'passed') nextAction = '公开用例已通过，下一步点击“独立验收”。';
-  else if (publicRun?.outcome === 'infrastructure_error') nextAction = '执行服务暂未给出结论，请查看下方状态。';
+  else if (publicRun?.outcome === 'infrastructure_error') nextAction = '执行服务暂未给出结论，请在运行结果中查看状态。';
   else if (publicRun?.status === 'finished') nextAction = '运行未通过：展开失败用例或编译输出，需要帮助时再提问。';
 
-  return <>
+  return <div className="study-app" onKeyDown={event => { if (event.key === 'Escape' && sidebarOpen) { setSidebarOpen(false); document.getElementById('nav-toggle')?.focus(); } }}>
     <a className="skip" href="#main-content">跳到主要内容</a>
+    <StudySidebar sessionId={work.session?.id} title={title} teacher={teacher} view={view} panel={panel} open={sidebarOpen} navigate={navigate} onClose={() => { setSidebarOpen(false); document.getElementById('nav-toggle')?.focus(); }} />
+    <div className="study-main">
     <header className="topbar">
-      <a className="brand" href="/" aria-label="LabGuide 首页">Lab<span>Guide</span><span className="brand-mark">/</span></a>
-      <div className="topbar-actions"><span className="local-tag">本地开发版</span><AccountPanel onTeacherChange={setTeacher} /></div>
+      <div className="topbar-title"><button id="nav-toggle" className="sidebar-toggle" aria-label="展开或收起学习导航" aria-controls="study-sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>☰</button>
+        <div><strong>{view === 'learn' ? title : views[view]}</strong><span className="header-caption">{view === 'learn' ? `C 语言 · 题目 v${work.exercise?.version ?? '1.0.0'}` : '你的学习工作区'}</span></div></div>
+      <AccountPanel onTeacherChange={setTeacher} />
     </header>
     <main id="main-content" tabIndex={-1}>
-      <nav className="app-nav" aria-label="主要功能">
-        {(Object.keys(views) as View[]).filter(name => name !== 'teacher' || teacher).map(name => <button key={name}
-          aria-controls={`${name}-view`} aria-pressed={view === name} onClick={() => setView(name)}>{views[name]}</button>)}
-      </nav>
-      <div className="intro">
-        <div><h1>{view === 'learn' ? work.exercise?.exercise_id === 'c-file-001' ? '统计文件中的行数' : work.exercise?.title ?? 'C 文件操作练习' : views[view]}</h1>
-          <p className="subtitle">{view === 'learn' ? '读题 → 编辑并保存 → 运行测试 → 根据提示修改 → 独立验收' : view === 'history' ? '继续之前的练习，查看保存版本、反馈与推荐。' : '选择一项维护任务，学习工作区不会被清空。'}</p></div>
-        {view === 'learn' && <div className="lesson-meta"><span>C 语言 · 单文件练习</span><span>题目版本 {work.exercise?.version ?? '1.0.0'}</span></div>}
-      </div>
-
+      <h1 className="visually-hidden">{view === 'learn' ? title : views[view]}</h1>
       {work.loading && <div className="notice" role="status">正在读取练习和上次保存的代码…</div>}
       {work.error && <div className="notice error" role="alert"><span>{work.error}</span>
         {!work.session && <button onClick={() => void work.load()} disabled={work.loading}>重新连接</button>}</div>}
 
       <div id="learn-view" hidden={view !== 'learn'}>
-      <div className="next-action"><strong>{nextAction}</strong>
-        <details><summary>第一次使用？查看操作顺序</summary><ol>
-          <li>点击“开始这道练习”，起始代码会自动保存。</li>
-          <li>点击“载入演示错误”，再点击“保存代码”。</li>
-          <li>点击“运行公开测试”，展开未通过的用例。</li>
-          <li>需要帮助时提问，阅读提示及引用；自己修改后再保存、运行。</li>
-          <li>公开用例通过后，点击“独立验收”。学习记录在顶部单独查看。</li>
-        </ol></details></div>
+      <nav className="workspace-tabs" aria-label="学习工作区标签">{(Object.keys(studyPanels) as StudyPanel[]).map(key => <button key={key} aria-pressed={panel === key} onClick={() => setPanel(key)}>{studyPanels[key]}</button>)}</nav>
+      <div className="next-action" role="status"><span className="status-dot" aria-hidden="true" /><strong>{nextAction}</strong>{work.session && <button onClick={() => setPanel(work.dirty ? 'code' : 'tests')}>{work.dirty ? '去保存' : '查看运行'}</button>}</div>
       <div className="workspace" aria-busy={work.loading}>
-        <section className="panel" id="task-panel" aria-labelledby="task-title">
-          <div className="panel-heading"><h2 id="task-title">1. 题目与资料</h2></div>
+        <section hidden={panel !== 'task'} className="panel" id="task-panel" aria-labelledby="task-title">
+          <div className="panel-heading"><h2 id="task-title">题目与资料</h2></div>
           <div className="panel-body task-body">
             {work.exercise?.exercise_id === 'c-file-001' ? <><p className="task-lead">读取指定的文本文件，<br />输出它包含多少行。</p>
             <div className="example"><span>运行形式</span><pre>./main input.txt</pre><span>输出示例</span><pre>lines=2</pre></div>
@@ -88,8 +82,8 @@ export default function App() {
           </div>
         </section>
 
-        <section className="panel code-panel" id="code-panel" aria-labelledby="code-title">
-          <div className="panel-heading"><h2 id="code-title">2. 代码与保存</h2>
+        <section hidden={panel !== 'code'} className="panel code-panel" id="code-panel" aria-labelledby="code-title">
+          <div className="panel-heading"><h2 id="code-title">main.c</h2>
             <span className="small-label">{work.pending ? '待确认' : work.dirty ? '未保存' : workspace ? `第 ${workspace.sequence} 版` : '待开始'}</span></div>
           <div className="editor-actions">
             {!work.session ? <button className="primary" onClick={work.start}
@@ -117,12 +111,11 @@ export default function App() {
               <button onClick={work.continueDraft}>已对照，保留草稿继续编辑</button></div>}
         </section>
       </div>
-      <RuntimePanel session={work.session} dirty={work.dirty} blocked={work.busy || work.loading || Boolean(work.pending)} learning={learning} />
+      <RuntimePanel session={work.session} dirty={work.dirty} blocked={work.busy || work.loading || Boolean(work.pending)} learning={learning} panel={panel} onStart={work.start} onOpenChat={() => setPanel('chat')} onOpenCode={() => setPanel('code')} onOpenTests={() => setPanel('tests')} />
       </div>
-      <div id="history-view" hidden={view !== 'history'}><HistoryPanel active={view === 'history'} sessionId={work.session?.id} onRestore={code => { work.setCode(code); setView('learn'); }} /></div>
+      <div id="history-view" hidden={view !== 'history'}><HistoryPanel active={view === 'history'} sessionId={work.session?.id} onRestore={code => { work.setCode(code); navigate('learn', 'code'); }} /></div>
       <div id="teacher-view" hidden={view !== 'teacher' || !teacher}>{teacher && <TeacherPanel active={view === 'teacher'} />}</div>
-      <div className="bottom-note"><span>先观察 <i>→</i> 再理解 <i>→</i> 修改 <i>→</i> 复验</span><span>本地开发版本 · 数据保存在这台 Mac</span></div>
     </main>
-    <footer>LABGUIDE <span>让每次修改都有依据。</span></footer>
-  </>;
+    </div>
+  </div>;
 }

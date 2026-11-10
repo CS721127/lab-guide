@@ -66,7 +66,8 @@ export function useLearningActions(sessionId: string | undefined) {
         body: JSON.stringify(intent.body) });
       pending.current = null;
       try { sessionStorage.removeItem(`labguide.runtime-pending.v1:${sessionId}`); } catch { /* 不阻止已确认结果。 */ }
-      await refresh();
+      await refresh().catch(() => setError('操作已接受，记录暂时无法刷新。请稍后查看，勿重复提交。'));
+      return true;
     } catch (error) {
       const code = error instanceof RequestError ? error.code : '';
       const messages: Record<string, string> = {
