@@ -19,11 +19,15 @@ from labguide_api.nvidia import ModelError
 from labguide_api.project_context import context_basis
 from labguide_api.retrieval import retrieve,prepare_retrieval
 from labguide_api.tables import execution_runs as runs,workspace_versions
+from labguide_api.tutoring import SYSTEM as TUTOR_SYSTEM, course_overview, model_sources, needs_execution, reference_sources, repair_message
 
 
 class AgentState(TypedDict,total=False):
     turn:dict
     quick:bool
+    tutor:bool
+    repairs:int
+    needs_repair:bool
     messages:list
     sources:list
     verified:bool
@@ -58,26 +62,29 @@ def prepare(state):
     owner=UUID(turn['owner_id'])
     session_id=UUID(turn['session_id'])
     quick=state.get('quick',False)
+    tutor=state.get('tutor',False)
     declaration=turn.get('project_context')
     with app_engine().connect() as connection:
         scope=owned_session(connection,session_id,owner)
         snapshot=exercise_snapshot(connection,scope['exercise_id'],scope['exercise_version'])
     query=' '.join([turn['message'],snapshot['title'],*(
         (declaration or {}).get(field,'') for field in ('goal','current_work','blocker'))])[:1000]
-    retrieval_method='bm25_zh_code' if quick else prepare_retrieval(owner,scope['exercise_id'],scope['exercise_version'],query)
+    retrieval_method='bm25_zh_code' if quick or tutor else prepare_retrieval(owner,scope['exercise_id'],scope['exercise_version'],query)
     with app_engine().connect() as connection:
         session=owned_session(connection,session_id,owner)
         snapshot=exercise_snapshot(connection,session['exercise_id'],session['exercise_version'])
         code=connection.execute(select(workspace_versions.c.code).where(workspace_versions.c.id==UUID(turn['workspace_version_id']),
             workspace_versions.c.session_id==UUID(turn['session_id']))).scalar_one()
         basis=context_basis(connection,session,UUID(turn['workspace_version_id']),declaration)
-        sources=retrieve(connection,session['exercise_id'],session['exercise_version'],query,owner=None if quick else owner)
+        sources=retrieve(connection,session['exercise_id'],session['exercise_version'],query,owner=None if quick or tutor else owner)
         evidence=connection.execute(select(runs).where(runs.c.id==UUID(basis['public_execution']['id']))
             ).mappings().one() if basis['public_execution'] else None
         verified=basis['independent_verification_passed']
-        previous=connection.execute(select(turns.c.id,turns.c.workspace_version_id,turns.c.result,turns.c.project_context).where(
-            turns.c.session_id==UUID(turn['session_id']),turns.c.status=='finished')
-            .order_by(turns.c.created_at.desc()).limit(3)).mappings().all()
+        previous=connection.execute(select(turns.c.id,turns.c.workspace_version_id,turns.c.message,
+            turns.c.hint_level,turns.c.result,turns.c.project_context).where(
+            turns.c.session_id==UUID(turn['session_id']),turns.c.status=='finished',
+            turns.c.id!=UUID(turn['id']))
+            .order_by(turns.c.created_at.desc()).limit(6)).mappings().all()
         history=[{'turn_id':str(item['id']),'workspace_version_id':str(item['workspace_version_id']),
             'project_context_id':(item['project_context'] or {}).get('id'),
             'is_current_version':str(item['workspace_version_id'])==turn['workspace_version_id'],'result':item['result']} for item in previous]
@@ -104,20 +111,50 @@ hint必须引用实际章节id；clarification可无引用。不要用Markdown�
              'independent_verification_passed':verified,'previous_hints':history,
              'student_notes_and_corrections':jsonable_encoder([dict(note) for note in notes]),
              'memory_rule':'这些是学生自述和纠正，不是已证实的能力标签。纠正优先于被纠正的旧记录。'}
-    return {'messages':[{'role':'system','content':system},{'role':'user','content':json.dumps(context,ensure_ascii=False)}],
+    if tutor:
+        chapters,fallback=course_overview(snapshot)
+        if not sources:
+            sources=fallback
+            retrieval_method='course_overview'
+        sources=reference_sources(sources)
+        context['sources']=model_sources(sources)
+        context['course']={'name':snapshot.get('course'),'concepts':snapshot.get('concepts',[]),
+            'chapters':chapters,'examples':snapshot['public_tests'][:5]}
+        context['conversation']=[{
+            'student':item['message'],'tutor':(item['result'] or {}).get('message'),
+            'learning':(item['result'] or {}).get('learning'),
+            'workspace_version_id':str(item['workspace_version_id']),
+            'is_current_version':str(item['workspace_version_id'])==turn['workspace_version_id'],
+        } for item in reversed(previous)]
+        context.pop('previous_hints')
+        system=TUTOR_SYSTEM
+    messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(context,ensure_ascii=False)}]
+    pending=[]
+    trace=[{'action':'project_context','basis':basis},
+        {'action':'retrieve','method':retrieval_method,'source_ids':[item['id'] for item in sources]}]
+    if tutor and needs_execution(turn['message']) and (not evidence or evidence['status']!='finished'):
+        pending=[{'id':'course-test-'+turn['id'],'type':'function',
+            'function':{'name':'run_public_tests','arguments':'{}'}}]
+        messages.append({'role':'assistant','content':None,'tool_calls':pending})
+        trace.append({'action':'controller','reason':'requested_current_execution'})
+    return {'messages':messages,
             'sources':sources,'verified':verified,'public_passed':bool(evidence and evidence['status']=='finished' and evidence['outcome']=='passed'),
-            'calls':0,'trace':[{'action':'project_context','basis':basis},
-                {'action':'retrieve','method':retrieval_method,'source_ids':[item['id'] for item in sources]}]}
+            'calls':0,'repairs':0,'needs_repair':False,'pending_tools':pending,'trace':trace}
 
 
 def decide(state):
     if state['calls']>=3: raise ModelError('turn_step_budget_exhausted')
     turn=state['turn']
     quick=state.get('quick',False)
-    result=call_model(UUID(turn['owner_id']),state['messages'],tools=None if quick else TOOLS,quick=quick,
-        request_id=uuid5(UUID(turn['id']),f"model-{state['calls']}"),max_tokens=768 if quick else 4096,
+    tutor=state.get('tutor',False)
+    tools=TOOLS if tutor or not quick else None
+    if tutor and (state.get('needs_repair') or state['calls']>=2):
+        tools=None
+    result=call_model(UUID(turn['owner_id']),state['messages'],tools=tools,quick=quick,
+        request_id=uuid5(UUID(turn['id']),f"model-{state['calls']}"),
+        max_tokens=1536 if tutor else 768 if quick else 4096,
         allowed_providers=[state['tool_provider']] if state.get('tool_provider') else turn.get('allowed_providers',['nvidia']))
-    if quick and result['tool_calls']:
+    if tools is None and result['tool_calls']:
         raise ModelError('model_invalid_response')
     message={'role':'assistant','content':result['content'] or None}
     if result['tool_calls']: message['tool_calls']=result['tool_calls']
@@ -125,10 +162,25 @@ def decide(state):
         'usage':result['usage'],'duration_ms':result['duration_ms']}]
     answer=None
     if not result['tool_calls']:
-        answer=parse_hint(result['content'],state['sources'],turn['hint_level'],state['verified'],public_passed=state.get('public_passed',False))
+        try:
+            answer=parse_hint(result['content'],state['sources'],turn['hint_level'],state['verified'],
+                public_passed=state.get('public_passed',False))
+        except ModelError as error:
+            recoverable={'hint_invalid_format','hint_invalid_citation','hint_missing_citation',
+                'hint_boundary_exceeded','hint_unverified_completion'}
+            if tutor and error.code in recoverable and state.get('repairs',0)<1 and state['calls']<2:
+                return {'messages':state['messages']+[message,
+                    {'role':'user','content':repair_message(error.code,state['sources'])}],
+                    'calls':state['calls']+1,'repairs':state.get('repairs',0)+1,
+                    'needs_repair':True,'pending_tools':[],'result':None,'tool_provider':result['provider'],
+                    'trace':trace+[{'action':'answer_check','reason':error.code}]}
+            error.trace=trace+[{'action':'answer_check','reason':error.code}]
+            raise
+        if answer.get('learning'):
+            trace.append({'action':'teaching_step',**answer['learning']})
     return {'messages':state['messages']+[message],'calls':state['calls']+1,
             'tool_provider':result['provider'],
-            'pending_tools':result['tool_calls'],'result':answer,'trace':trace}
+            'pending_tools':result['tool_calls'],'result':answer,'trace':trace,'needs_repair':False}
 
 
 def execute_tools(state):
@@ -144,21 +196,39 @@ def execute_tools(state):
             if name=='retrieve_materials' and set(arguments)=={'query'} and isinstance(arguments['query'],str) and len(arguments['query'])<=1000:
                 with app_engine().connect() as connection:
                     session=owned_session(connection,UUID(turn['session_id']),UUID(turn['owner_id']))
-                method=prepare_retrieval(UUID(turn['owner_id']),session['exercise_id'],session['exercise_version'],arguments['query'])
+                tutor=state.get('tutor',False)
+                method='bm25_zh_code' if tutor else prepare_retrieval(UUID(turn['owner_id']),session['exercise_id'],session['exercise_version'],arguments['query'])
                 with app_engine().connect() as connection:
-                    found=retrieve(connection,session['exercise_id'],session['exercise_version'],arguments['query'],owner=UUID(turn['owner_id']))
+                    found=retrieve(connection,session['exercise_id'],session['exercise_version'],arguments['query'],
+                        owner=None if tutor else UUID(turn['owner_id']))
                 sources=list({item['id']:item for item in sources+found}.values())
+                if tutor:
+                    sources=reference_sources(sources)
+                    found_ids={item['id'] for item in found}
+                    found=model_sources([item for item in sources if item['id'] in found_ids])
                 result={'sources':found,'retrieval_method':method}
             elif name=='run_public_tests' and arguments=={}:
-                response=submit(UUID(turn['session_id']),SubmitRun(workspace_version_id=turn['workspace_version_id']),
-                    uuid5(UUID(turn['id']),'public-run'),UUID(turn['owner_id']),'public')
-                run_id=UUID(json.loads(response.body)['id'])
-                with app_engine().connect() as connection:
-                    run=connection.execute(select(runs).where(runs.c.id==run_id)).mappings().one()
-                if run['status'] in ('queued','running'):
+                run=None
+                if state.get('tutor'):
+                    with app_engine().connect() as connection:
+                        session=owned_session(connection,UUID(turn['session_id']),UUID(turn['owner_id']))
+                        if str(session['current_workspace_version_id'])!=turn['workspace_version_id']:
+                            raise APIError(409,'workspace_conflict','Code changed.')
+                        run=connection.execute(select(runs).where(
+                            runs.c.session_id==UUID(turn['session_id']),
+                            runs.c.workspace_version_id==UUID(turn['workspace_version_id']),
+                            runs.c.kind=='public',runs.c.status=='finished')
+                            .order_by(runs.c.created_at.desc()).limit(1)).mappings().one_or_none()
+                if run is None:
+                    response=submit(UUID(turn['session_id']),SubmitRun(workspace_version_id=turn['workspace_version_id']),
+                        uuid5(UUID(turn['id']),'public-run'),UUID(turn['owner_id']),'public')
+                    run_id=UUID(json.loads(response.body)['id'])
                     with app_engine().begin() as connection:
-                        connection.execute(update(turns).where(turns.c.id==UUID(turn['id'])).values(waiting_run_id=run_id))
-                    interrupt({'run_id':str(run_id)})
+                        run=connection.execute(select(runs).where(runs.c.id==run_id)).mappings().one()
+                        if run['status'] in ('queued','running'):
+                            connection.execute(update(turns).where(turns.c.id==UUID(turn['id'])).values(waiting_run_id=run_id))
+                    if run['status'] in ('queued','running'):
+                        interrupt({'run_id':str(run_id)})
                     with app_engine().connect() as connection:
                         run=connection.execute(select(runs).where(runs.c.id==run_id)).mappings().one()
                 result=compact_run(run)
@@ -177,7 +247,9 @@ def execute_tools(state):
 def build_graph(checkpointer):
     graph=StateGraph(AgentState)
     graph.add_node('prepare',prepare);graph.add_node('decide',decide);graph.add_node('tools',execute_tools)
-    graph.add_edge(START,'prepare');graph.add_edge('prepare','decide')
-    graph.add_conditional_edges('decide',lambda state:'tools' if state['pending_tools'] else END)
+    graph.add_edge(START,'prepare')
+    graph.add_conditional_edges('prepare',lambda state:'tools' if state.get('pending_tools') else 'decide')
+    graph.add_conditional_edges('decide',lambda state:'tools' if state['pending_tools'] else
+        'decide' if state.get('needs_repair') else END)
     graph.add_edge('tools','decide')
     return graph.compile(checkpointer=checkpointer)

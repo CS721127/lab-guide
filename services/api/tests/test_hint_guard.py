@@ -16,6 +16,31 @@ def test_hint_expands_only_actual_source_references():
     assert result['sources']==SOURCES
 
 
+def test_short_references_resolve_to_only_current_sources():
+    sources=[{**SOURCES[0], 'ref':'S1'}]
+    result=parse_hint(answer(citations=['S1']),sources,'conceptual',False)
+    assert result['citations']==['allowed']
+    with pytest.raises(ModelError,match='hint_invalid_citation'):
+        parse_hint(answer(citations=['S2']),sources,'conceptual',False)
+
+
+def test_unused_provider_explanations_do_not_hide_a_valid_tutoring_message():
+    result=parse_hint(answer(conceptual='额外解释',location='task',guided_next_step='额外字段'),SOURCES,'conceptual',False)
+    assert result['message']=='比较有换行与无换行的输入。'
+    assert 'conceptual' not in result and result['sources']==SOURCES
+
+
+def test_complete_helper_functions_are_not_a_local_hint():
+    with pytest.raises(ModelError,match='hint_boundary_exceeded'):
+        parse_hint(answer(message='int count_lines(FILE *file) { return 0; }'),SOURCES,'conceptual',False)
+
+
+def test_learning_question_cannot_carry_a_complete_solution():
+    with pytest.raises(ModelError,match='hint_boundary_exceeded'):
+        parse_hint(answer(learning={'stage':'inspect','focus':'检查循环',
+            'next_question':'int count(FILE *f) { return 0; }'}),SOURCES,'conceptual',False)
+
+
 @pytest.mark.parametrize('content',[answer(citations=['invented']),answer(message='int main(void) { return 0; }'),
     answer(message='你已经通过独立验收。'),answer(citations=[])])
 def test_unsupported_citations_solutions_and_false_completion_are_rejected(content):

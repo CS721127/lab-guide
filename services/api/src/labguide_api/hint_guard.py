@@ -7,12 +7,21 @@ from pydantic import BaseModel,ConfigDict,Field,ValidationError
 from labguide_api.nvidia import ModelError
 
 
-class HintAnswer(BaseModel):
+class TeachingStep(BaseModel):
     model_config=ConfigDict(extra='forbid')
+    stage:Literal['understand','predict','inspect','test','reflect']
+    focus:str=Field(min_length=1,max_length=200)
+    next_question:str=Field(min_length=1,max_length=500)
+
+
+class HintAnswer(BaseModel):
+    # 只使用这些已验证字段，供应商附加的说明字段不会进入展示或工具执行。
+    model_config=ConfigDict(extra='ignore')
     message:str=Field(min_length=1,max_length=1200)
     citations:list[str]=Field(max_length=4)
     kind:Literal['hint','clarification']
     hypothesis:bool
+    learning:TeachingStep|None=None
 
 
 def unsupported_completion(message,public_passed):
@@ -35,14 +44,20 @@ def parse_hint(content,sources,level,verified,*,require_citations=True,public_pa
     except ValidationError:
         raise ModelError('hint_invalid_format') from None
     allowed={item['id']:item for item in sources}
-    if any(item not in allowed for item in answer.citations):
+    references={item.get('ref',item['id']):item['id'] for item in sources}
+    citations=[references.get(item,item) for item in answer.citations]
+    if any(item not in allowed for item in citations):
         raise ModelError('hint_invalid_citation')
     if require_citations and answer.kind=='hint' and not answer.citations:
         raise ModelError('hint_missing_citation')
-    if re.search(r'int\s+main\s*\(|#include|```|<think>',answer.message):
+    student_text=answer.message+'\n'+(answer.learning.next_question if answer.learning else '')
+    if re.search(r'int\s+main\s*\(|#include|```|<think>',student_text):
+        raise ModelError('hint_boundary_exceeded')
+    if re.search(r'\b(?:void|int|long|char|float|double|size_t|bool)\s+\**\s*\w+\s*\([^)]*\)\s*\{',student_text):
         raise ModelError('hint_boundary_exceeded')
     if len(answer.message) > (500 if level=='conceptual' else 900 if level=='location' else 1200):
         raise ModelError('hint_boundary_exceeded')
-    if not verified and unsupported_completion(answer.message,public_passed):
+    if not verified and unsupported_completion(student_text,public_passed):
         raise ModelError('hint_unverified_completion')
-    return {**answer.model_dump(),'sources':[allowed[item] for item in answer.citations]}
+    return {**answer.model_dump(exclude_none=True),'citations':citations,
+            'sources':[allowed[item] for item in dict.fromkeys(citations)]}

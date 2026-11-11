@@ -38,12 +38,14 @@ def process_agent_one():
             graph=build_graph(saver)
             config={'configurable':{'thread_id':str(identifier)},'recursion_limit':12}
             routing=[]
+            failure_trace=None
             try:
                 snapshot=graph.get_state(config)
                 if snapshot.values and not snapshot.next:
                     result=snapshot.values
                 else:
-                    inputs=({'turn':jsonable_encoder(dict(row)), 'quick':os.environ.get('LABGUIDE_QUICK_HINTS')=='1'}
+                    inputs=({'turn':jsonable_encoder(dict(row)), 'tutor':True,
+                             'quick':os.environ.get('LABGUIDE_QUICK_HINTS')=='1'}
                             if not snapshot.values else
                             Command(resume=True) if snapshot.interrupts else None)
                     # 不向 LangSmith 或任何其他观测供应商发送学生内容。
@@ -57,10 +59,11 @@ def process_agent_one():
             except ModelError as error:
                 values={'status':'failed','error_code':error.code,'finished_at':func.now(),'lease_expires_at':None}
                 routing=getattr(error,'routing',[])
+                failure_trace=getattr(error,'trace',None)
             except Exception:
                 values={'status':'failed','error_code':'agent_internal_error','finished_at':func.now(),'lease_expires_at':None}
             if values['status']=='failed':
-                try:visible=graph.get_state(config).values.get('trace',[])
+                try:visible=failure_trace if failure_trace is not None else graph.get_state(config).values.get('trace',[])
                 except Exception:visible=[]
                 values['trace']=visible+[{'action':'stopped','reason':values['error_code'],'routing':routing}]
             with app_engine().begin() as connection:

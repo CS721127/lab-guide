@@ -8,7 +8,11 @@ export interface Hint {
   id: string; workspace_version_id: string; status: string; message: string; error_code: string | null;
   project_context: ProjectDeclaration | null;
   hint_level: string; trace: { action: string; name?: string; model?: string; provider?: string; duration_ms?: number; basis?: ProjectBasis; routing?: { provider: string; reason: string }[] }[];
-  result: { message: string; hypothesis: boolean; sources: { id: string; source_id: string; version: string; section: string; content: string }[] } | null;
+  result: {
+    message: string; hypothesis: boolean;
+    learning?: { stage: string; focus: string; next_question: string };
+    sources: { id: string; ref?: string; source_id: string; version: string; section: string; content: string }[];
+  } | null;
 }
 export interface Capabilities { arbitrary_execution_enabled: boolean; current_code_approved: boolean; workspace_version_id: string | null; reviewed_samples: { title: string; sha256: string; code: string }[] }
 export interface ModelStatus {

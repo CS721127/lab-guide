@@ -7,6 +7,7 @@ import HintFeedback from './HintFeedback';
 import ProjectContextPanel from './ProjectContextPanel';
 import SplitPane, { useLayoutChoice } from './SplitPane';
 import { useQuestionDraft } from './useQuestionDraft';
+import MarkdownContent from './MarkdownContent';
 
 const runLabels: Record<string, string> = {
   queued: '排队中', running: '运行中', finished: '已完成', cancelled: '已取消',
@@ -25,6 +26,18 @@ const hintErrors: Record<string, string> = {
   student_model_budget_exhausted: '今日提问额度已用完。',
   model_budget_exhausted: '今日提问额度已用完。',
   model_safety_refusal: '这条问题无法处理，请换个问法。',
+  hint_invalid_citation: '这次回复的课程引用未能校对，请重新提问。',
+  hint_missing_citation: '这次回复缺少课程依据，请重新提问。',
+  hint_invalid_format: '这次回复未能完整读取，请重新提问。',
+  hint_boundary_exceeded: '这次回复超出了提示范围，请换成一个具体卡点。',
+  hint_unverified_completion: '这次回复的结论缺少运行依据，请重新提问。',
+  model_output_incomplete: '这次回复被截断，请缩小问题范围后重试。',
+  model_rate_limited: 'AI 服务正忙，请稍后重试。',
+  provider_cooling_down: 'AI 服务正在恢复，请稍后重试。',
+  provider_minute_limit: '提问较密集，请稍后再试。',
+  gateway_no_provider_available: 'AI 服务暂未就绪，请稍后重试。',
+  agent_internal_error: '这次辅导处理出错，请重新提问。',
+  workspace_changed: '代码已更新，请针对新版本重新提问。',
 };
 
 function RunResult({ run, version, onCancel, onAsk }: {
@@ -59,18 +72,28 @@ function RunResult({ run, version, onCancel, onAsk }: {
   </article>;
 }
 
-function HintResult({ hint, sessionId, currentId }: { hint: Hint; sessionId: string; currentId: string }) {
+function HintResult({ hint, sessionId, currentId, onRetry }: {
+  hint: Hint; sessionId: string; currentId: string; onRetry: (message: string) => void;
+}) {
   return <div className="conversation-turn">
     <div className="user-message"><span className="visually-hidden">你的问题：</span>{hint.message}</div>
     <article className="assistant-message"><div className="assistant-content">
-      {activeStatuses.includes(hint.status) && <p className="quiet" role="status">正在回答…</p>}
-      {hint.error_code && <p role="status">{hintErrors[hint.error_code] ?? '暂时无法回答，请稍后再试。'}</p>}
+      {activeStatuses.includes(hint.status) && <p className="quiet" role="status">
+        {hint.status === 'waiting_tool' ? '正在运行代码，核对结果…' : '正在结合课程和你的回答分析…'}
+      </p>}
+      {hint.error_code && <div className="hint-error">
+        <p role="status">{hintErrors[hint.error_code] ?? '这次回复未完成，请重新提问。'}</p>
+        <button type="button" onClick={() => onRetry(hint.message)}>重新提问</button>
+      </div>}
       {hint.result && <>
         {hint.workspace_version_id !== currentId && <p className="quiet">基于旧版代码</p>}
-        <p>{hint.result.message}</p>
+        <MarkdownContent>{hint.result.message}</MarkdownContent>
+        {hint.result.learning?.next_question && <div className="learning-question">
+          <MarkdownContent>{hint.result.learning.next_question}</MarkdownContent>
+        </div>}
         {hint.result.sources.length > 0 && <details><summary>参考资料</summary>
-          {hint.result.sources.map(source => <details key={source.id}><summary>{source.section}</summary>
-            <pre className="prose-text">{source.content}</pre>
+          {hint.result.sources.map(source => <details key={source.id}><summary>{source.ref ? source.ref+' · ' : ''}{source.section}</summary>
+            <MarkdownContent>{source.content}</MarkdownContent>
           </details>)}
         </details>}
         <HintFeedback sessionId={sessionId} hintId={hint.id} />
@@ -188,7 +211,8 @@ export default function RuntimePanel({ session, dirty, blocked, canSave, learnin
           下一步应该检查哪里？
         </button>}
       {session && [...learning.hints].reverse().map(hint =>
-        <HintResult key={hint.id} hint={hint} sessionId={session.id} currentId={session.workspace.id} />)}
+        <HintResult key={hint.id} hint={hint} sessionId={session.id} currentId={session.workspace.id}
+          onRetry={message => { setQuestion(message); questionInput.current?.focus(); }} />)}
     </div>
     <div className="composer-area">
       {session && <ProjectContextPanel key={session.id} sessionId={session.id} basis={learning.projectContext}

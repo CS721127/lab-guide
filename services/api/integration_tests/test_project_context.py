@@ -95,7 +95,7 @@ def test_agent_uses_queued_context_and_code_not_later_edits(learner, monkeypatch
     captured = []
     def complete(self, messages, **kwargs):
         assert self.model == QUICK_MODEL
-        assert kwargs['tools'] is None
+        assert {tool['function']['name'] for tool in kwargs['tools']} == {'run_public_tests', 'retrieve_materials'}
         captured.append(json.loads(messages[1]['content']))
         return {'content': json.dumps({'message': '先确认末尾字符与 EOF 的区别，再检查循环退出条件。',
             'citations': [], 'kind': 'clarification', 'hypothesis': True}),

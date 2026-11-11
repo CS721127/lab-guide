@@ -49,7 +49,7 @@ class NvidiaClient:
                    "max_tokens": min(max_tokens, 4096), "temperature": 0.3}
         if tools:
             payload.update(tools=tools, tool_choice="auto")
-        quick = self.model == QUICK_MODEL and not tools
+        quick = self.model == QUICK_MODEL
         if quick:
             payload["chat_template_kwargs"] = {"enable_thinking": False}
         started = time.monotonic()

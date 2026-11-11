@@ -6,9 +6,14 @@ import HistoryPanel from './HistoryPanel';
 import TeacherPanel from './TeacherPanel';
 import { useLearningActions } from './useLearningActions';
 import StudySidebar from './StudySidebar';
+import MarkdownContent from './MarkdownContent';
 
 const CodeEditor = lazy(() => import('./CodeEditor'));
 const views = { learn: '学习工作区', history: '学习记录', teacher: '教师工具' };
+const exampleNames: Record<string, string> = {
+  empty_file:'空文件', unterminated_line:'末尾无换行', terminated_line:'末尾有换行',
+  two_lines:'两行文本', blank_line:'空白行',
+};
 type View = keyof typeof views;
 
 export default function App() {
@@ -116,10 +121,21 @@ export default function App() {
         <form method="dialog"><button aria-label="关闭题目">关闭</button></form>
       </div>
       <div className="panel-body">
-        <pre className="task-statement">{statement ?? '正在读取题目…'}</pre>
+        <MarkdownContent>{statement ?? '正在读取题目…'}</MarkdownContent>
+        {Boolean(work.exercise?.public_tests.length) && <section className="task-examples" aria-label="输入输出示例">
+          <h3>输入与输出示例</h3><p className="quiet">↵ 表示文件中的一个换行符。</p>
+          <div className="example-table"><table>
+            <thead><tr><th scope="col">情况</th><th scope="col">文件内容</th><th scope="col">输出</th></tr></thead>
+            <tbody>{work.exercise?.public_tests.slice(0,5).map(test => <tr key={test.name}>
+              <th scope="row">{exampleNames[test.name] ?? test.name}</th>
+              <td><pre>{test.input_file.replaceAll('\n','↵\n') || '（空文件）'}</pre></td>
+              <td><pre>{test.expected_stdout}</pre></td>
+            </tr>)}</tbody>
+          </table></div>
+        </section>}
         {work.exercise?.materials.map(material => <details className="material" key={material.id}>
           <summary>{material.content.split('\n').find(line => line.startsWith('# '))?.replace(/^#\s+/, '') ?? material.id}</summary>
-          <pre className="prose-text">{material.content}</pre>
+          <MarkdownContent>{material.content}</MarkdownContent>
         </details>)}
       </div>
     </dialog>

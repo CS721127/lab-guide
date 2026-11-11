@@ -294,3 +294,25 @@ summary:hover{color:#171717}
 .sidebar-close { font-size: 11px; }
 @media (min-width: 741px) { .sidebar-close { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+.markdown-content { font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
+.markdown-content > :last-child { margin-bottom: 0; }
+.markdown-content h1 { font-size: 21px; }
+.markdown-content h2 { font-size: 17px; margin: 24px 0 10px; }
+.markdown-content h3 { font-size: 15px; }
+.markdown-content ul, .markdown-content ol { padding-left: 24px; }
+.markdown-content p { margin: 0 0 12px; }
+.markdown-content pre { padding: 12px; border-radius: 8px; background: var(--paper); overflow: auto; white-space: pre; font-size: 12px; }
+.markdown-content :not(pre) > code { background: var(--paper); padding: 2px 4px; border-radius: 4px; font-size: .9em; }
+.markdown-content a { text-decoration: underline; }
+.markdown-content table, .task-examples table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.markdown-content th, .markdown-content td, .task-examples th, .task-examples td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
+.markdown-content blockquote { border-left: 3px solid var(--line); padding-left: 14px; margin-left: 0; color: var(--muted); }
+.assistant-content > .markdown-content { margin-bottom: 12px; }
+.assistant-content .markdown-content { font-size: 13px; }
+.task-examples { margin: 20px 0; }
+.example-table { overflow-x: auto; }
+.task-examples pre { margin: 0; white-space: pre-wrap; }
+.hint-error { margin-bottom: 12px; font-size: 12px; }
+.hint-error button { min-height: 28px; padding: 3px 8px; font-size: 11px; }
+.learning-question { border-left: 3px solid #a4b8af; padding: 8px 12px; margin: 12px 0; background: #f6f9f7; border-radius: 0 6px 6px 0; }
