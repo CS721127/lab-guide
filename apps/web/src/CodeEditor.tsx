@@ -34,7 +34,7 @@ const suggestions = [
   ...constants.map(label => ({ label, kind: languages.CompletionItemKind.Constant })),
 ];
 
-type Props = { code: string; readOnly: boolean; onChange: (code: string) => void; onSave: () => void };
+type Props = { code: string; readOnly: boolean; readOnlyMessage?: string; onChange: (code: string) => void; onSave: () => void };
 
 export default function CodeEditor(props: Props) {
   const container = useRef<HTMLDivElement>(null);
@@ -58,6 +58,7 @@ export default function CodeEditor(props: Props) {
     });
     const view = editor.create(container.current!, {
       model, automaticLayout: true, readOnly: latest.current.readOnly,
+      readOnlyMessage: { value: latest.current.readOnlyMessage ?? '当前不可编辑。' },
       ariaLabel: 'C 代码编辑器 main.c', fontSize: 14, tabSize: 4,
       minimap: { enabled: false }, padding: { top: 12 }, scrollBeyondLastLine: false,
       wordBasedSuggestions: 'currentDocument', quickSuggestionsDelay: 100,
@@ -94,6 +95,8 @@ export default function CodeEditor(props: Props) {
     }
   }, [props.code]);
 
-  useEffect(() => { instance.current?.updateOptions({ readOnly: props.readOnly }); }, [props.readOnly]);
+  useEffect(() => {
+    instance.current?.updateOptions({ readOnly: props.readOnly, readOnlyMessage: { value: props.readOnlyMessage ?? '当前不可编辑。' } });
+  }, [props.readOnly, props.readOnlyMessage]);
   return <div className="monaco-host" ref={container} />;
 }

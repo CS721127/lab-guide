@@ -2,18 +2,13 @@ import { useEffect, useState } from 'react';
 import { api } from './api';
 import type { Workspace } from './api';
 import type { ExecutionRun, Hint } from './runtime-types';
+import { exerciseName, runResult } from './labels';
 
 type Session = { id: string; exercise_id: string; exercise_version: string; created_at: string };
 type Event = { id: string; kind: string; payload: { message?: string; outcome?: string; kind?: string; goal?: string; current_work?: string; blocker?: string }; correction_of: string | null; created_at: string };
 type Page<T> = { items: T[]; next_cursor: string | number | null };
 type Lesson = { exercise_id: string; version: string; title: string; recommendation_reason?: string; previously_verified?: boolean };
-const lessonTitle = (item: Lesson) => item.exercise_id === 'c-file-001' ? '统计文件中的行数' : item.title;
-const runResult: Record<string, string> = {
-  passed: '通过', test_failed: '用例未通过', compile_error: '编译失败', runtime_error: '运行出错',
-  time_limit_exceeded: '运行超时', memory_limit_exceeded: '超出内存限制',
-  output_limit_exceeded: '输出过长', infrastructure_error: '运行服务不可用',
-  queued: '排队中', running: '运行中', cancelled: '已取消',
-};
+const lessonTitle = (item: Lesson) => exerciseName(item.exercise_id, item.title);
 
 export default function HistoryPanel({ sessionId, onRestore, active }: { sessionId?: string; onRestore: (code: string) => void; active: boolean }) {
   const [sessions, setSessions] = useState<Page<Session>>({ items: [], next_cursor: null });

@@ -35,6 +35,21 @@ class Feedback(BaseModel):
     hint_id:UUID|None=None
 
 
+def session_progress(connection,version_ids):
+    """列表里区分各次练习：当前版本号、最后保存时间与当前版本最近一次公开运行结果。"""
+    version_ids=[item for item in version_ids if item]
+    if not version_ids: return {}
+    versions=connection.execute(select(workspace_versions.c.id,workspace_versions.c.sequence,workspace_versions.c.created_at)
+        .where(workspace_versions.c.id.in_(version_ids))).mappings().all()
+    latest=connection.execute(select(execution_runs.c.workspace_version_id,execution_runs.c.status,execution_runs.c.outcome)
+        .where(execution_runs.c.workspace_version_id.in_(version_ids),execution_runs.c.kind=='public')
+        .order_by(execution_runs.c.created_at.desc())).mappings().all()
+    outcomes={}
+    for row in latest: outcomes.setdefault(row['workspace_version_id'],row['outcome'] or row['status'])
+    return {row['id']:{'version_sequence':row['sequence'],'updated_at':row['created_at'],
+        'latest_outcome':outcomes.get(row['id'])} for row in versions}
+
+
 @router.get('/sessions')
 def list_sessions(response:Response,owner:Owner,limit:int=Query(20,ge=1,le=100),before:UUID|None=None):
     response.headers['Cache-Control']='no-store'
@@ -44,7 +59,9 @@ def list_sessions(response:Response,owner:Owner,limit:int=Query(20,ge=1,le=100),
             cursor=owned_session(connection,before,owner)
             query=query.where(tuple_(sessions.c.created_at,sessions.c.id)<(cursor['created_at'],cursor['id']))
         rows=connection.execute(query.order_by(sessions.c.created_at.desc(),sessions.c.id.desc()).limit(limit+1)).mappings().all()
-        return jsonable_encoder({'items':[{key:row[key] for key in ('id','exercise_id','exercise_version','current_workspace_version_id','created_at')} for row in rows[:limit]],
+        progress=session_progress(connection,[row['current_workspace_version_id'] for row in rows[:limit]])
+        return jsonable_encoder({'items':[{**{key:row[key] for key in ('id','exercise_id','exercise_version','current_workspace_version_id','created_at')},
+            **progress.get(row['current_workspace_version_id'],{})} for row in rows[:limit]],
             'next_cursor':str(rows[limit-1]['id']) if len(rows)>limit else None})
 
 

@@ -40,8 +40,14 @@ const hintErrors: Record<string, string> = {
   workspace_changed: '代码已更新，请针对新版本重新提问。',
 };
 
-function RunResult({ run, version, onCancel, onAsk }: {
-  run: ExecutionRun; version: number | null; onCancel: () => void; onAsk?: (name: string) => void;
+// 与题目说明一致：↵ 表示一个换行符，空内容明确写出。
+function visible(text: string, empty: string) {
+  return text === '' ? empty : text.replaceAll('\n', '↵\n').replace(/\n$/, '');
+}
+
+function RunResult({ run, version, inputs, onCancel, onAsk }: {
+  run: ExecutionRun; version: number | null; inputs: Record<string, string>;
+  onCancel: () => void; onAsk?: (name: string) => void;
 }) {
   const tests = run.result?.tests ?? [];
   const running = activeStatuses.includes(run.status);
@@ -62,10 +68,13 @@ function RunResult({ run, version, onCancel, onAsk }: {
       return <details key={test.name} className="test-row">
         <summary>{test.passed ? '✓' : '×'} {name}</summary>
         <dl className="case-output">
-          <dt>期望</dt><dd><pre>{JSON.stringify(test.expected_stdout)}</pre></dd>
-          <dt>实际</dt><dd><pre>{JSON.stringify(test.stdout)}{test.output_truncated ? '（截断）' : ''}</pre></dd>
+          {test.name in inputs && <><dt>输入文件</dt><dd><pre>{visible(inputs[test.name], '（空文件）')}</pre></dd></>}
+          <dt>期望输出</dt><dd><pre>{visible(test.expected_stdout, '（无输出）')}</pre></dd>
+          <dt>你的输出</dt><dd><pre>{visible(test.stdout, '（无输出）')}{test.output_truncated ? '（截断）' : ''}</pre></dd>
+          {test.stderr && <><dt>错误输出</dt><dd><pre>{test.stderr}</pre></dd></>}
+          {test.timed_out ? <><dt>状态</dt><dd>运行超时</dd></>
+            : test.exit_code !== 0 && <><dt>退出码</dt><dd>{test.exit_code}（题目要求成功时返回 0）</dd></>}
         </dl>
-        {test.stderr && <pre className="prose-text">{test.stderr}</pre>}
         {!test.passed && onAsk && <button type="button" onClick={() => onAsk(name)}>问 AI</button>}
       </details>;
     })}
@@ -103,6 +112,11 @@ function HintResult({ hint, sessionId, currentId, onRetry }: {
   </div>;
 }
 
+const consentKey = 'labguide.model-consent.v1';
+function readConsent() {
+  try { return localStorage.getItem(consentKey) ?? ''; } catch { return ''; }
+}
+
 export default function RuntimePanel({ session, dirty, blocked, canSave, learning, codePane, onSave }: {
   session: LearningSession | null; dirty: boolean; blocked: boolean; canSave: boolean;
   learning: ReturnType<typeof useLearningActions>; codePane: ReactNode;
@@ -112,7 +126,7 @@ export default function RuntimePanel({ session, dirty, blocked, canSave, learnin
   const [question, setQuestion] = useQuestionDraft(session?.id);
   const [level, setLevel] = useState('conceptual');
   const [contextBlocked, setContextBlocked] = useState(false);
-  const [consentPool, setConsentPool] = useState('');
+  const [consentPool, setConsentPool] = useState(readConsent);
   const [draftNotice, setDraftNotice] = useState('');
   const questionInput = useRef<HTMLTextAreaElement>(null);
   const feed = useRef<HTMLDivElement>(null);
@@ -165,12 +179,25 @@ export default function RuntimePanel({ session, dirty, blocked, canSave, learnin
     if (accepted) { setQuestion(''); setDraftNotice(''); }
   }
 
+  // 同意只对同一组 AI 服务有效；服务组变化后需要重新勾选。
+  function changeConsent(checked: boolean) {
+    const value = checked ? pool : '';
+    setConsentPool(value);
+    try { if (value) localStorage.setItem(consentKey, value); else localStorage.removeItem(consentKey); }
+    catch { /* 无法保存时本次页面内仍有效。 */ }
+  }
+
   let sendNote = '';
-  if (dirty) sendNote = '保存代码后即可提问。';
+  if (!session) sendNote = '点击「开始练习」后可以提问。';
+  else if (dirty) sendNote = '保存代码后即可提问。';
   else if (contextBlocked) sendNote = '请先保存项目说明。';
   else if (budgetReached) sendNote = '今日提问额度已用完。';
   else if (learning.model && !learning.model.configured) sendNote = 'AI 暂不可用。';
+  else if (activeHint) sendNote = '上一条回复还在生成，完成后可以继续提问。';
+  else if (pool && !consented) sendNote = '勾选下方的同意后即可发送。';
+  else if (learning.projectContext && !synced) sendNote = '正在同步当前代码版本…';
 
+  const inputs = Object.fromEntries((session?.exercise.public_tests ?? []).map(test => [test.name, test.input_file]));
   const olderRuns = publicRuns.filter(run => run.id !== latestRun?.id);
   const results = <section className="work-pane results-pane" aria-label="测试结果">
     <div className="pane-bar">
@@ -192,11 +219,11 @@ export default function RuntimePanel({ session, dirty, blocked, canSave, learnin
       </p>}
       {session && !dirty && learning.capabilities && !localRuns && !boundApproval && !reviewedSample
         && <p className="quiet">此环境只运行已审核代码。</p>}
-      {latestRun && <RunResult key={latestRun.id} run={latestRun} version={current!.sequence}
+      {latestRun && <RunResult key={latestRun.id} run={latestRun} version={current!.sequence} inputs={inputs}
         onCancel={() => void learning.submit('/runs/' + latestRun.id + '/cancellation', {})}
         onAsk={!dirty && !running ? askAboutCase : undefined} />}
       {olderRuns.length > 0 && <details className="older-results"><summary>运行记录</summary>
-        {olderRuns.map(run => <RunResult key={run.id} run={run}
+        {olderRuns.map(run => <RunResult key={run.id} run={run} inputs={inputs}
           version={run.workspace_version_id === current?.id ? current.sequence : null}
           onCancel={() => void learning.submit('/runs/' + run.id + '/cancellation', {})} />)}
       </details>}
@@ -230,16 +257,16 @@ export default function RuntimePanel({ session, dirty, blocked, canSave, learnin
             }
           }} />
         <div className="composer-toolbar">
-          <select aria-label="提示层级" value={level} onChange={event => setLevel(event.target.value)}>
-            <option value="conceptual">概念</option><option value="location">定位</option>
-            <option value="guided_next_step">下一步</option>
+          <select aria-label="回复深入程度" title="回复深入程度" value={level} onChange={event => setLevel(event.target.value)}>
+            <option value="conceptual">讲清概念</option><option value="location">指出问题位置</option>
+            <option value="guided_next_step">带我做下一步</option>
           </select>
           <button className="send-button" aria-label="发送问题" disabled={!canSend}>↑</button>
         </div>
       </form>
-      {session && pool && !consented && <label className="model-consent">
-        <input type="checkbox" checked={consented} onChange={event => setConsentPool(event.target.checked ? pool : '')} />
-        同意发送问题、已保存代码和相关资料给 AI 服务
+      {session && pool && <label className="model-consent">
+        <input type="checkbox" checked={consented} onChange={event => changeConsent(event.target.checked)} />
+        同意发送问题、已保存代码和相关资料给 AI 服务{consented ? '（本浏览器已记住，可随时取消）' : ''}
       </label>}
       {(sendNote || draftNotice) && <p className="composer-status" role="status">{draftNotice || sendNote}</p>}
     </div>

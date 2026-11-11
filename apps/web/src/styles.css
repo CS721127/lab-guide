@@ -148,6 +148,7 @@ summary:hover{color:#171717}
 }
 .monaco-host .monaco-editor textarea { padding: 0; }
 .editor-note { padding: 8px 12px; margin: 0; font-size: 12px; }
+.start-note { background: #f6f9f7; border-bottom: 1px solid #e3ebe6; color: #3d5248; }
 .results-body, .conversation-feed {
   flex: 1 1 auto;
   min-height: 0;

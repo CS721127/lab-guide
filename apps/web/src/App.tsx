@@ -7,6 +7,7 @@ import TeacherPanel from './TeacherPanel';
 import { useLearningActions } from './useLearningActions';
 import StudySidebar from './StudySidebar';
 import MarkdownContent from './MarkdownContent';
+import { exerciseName } from './labels';
 
 const CodeEditor = lazy(() => import('./CodeEditor'));
 const views = { learn: '学习工作区', history: '学习记录', teacher: '教师工具' };
@@ -23,9 +24,7 @@ export default function App() {
   const [teacher, setTeacher] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const task = useRef<HTMLDialogElement>(null);
-  const title = work.exercise?.exercise_id === 'c-file-001'
-    ? '统计文件中的行数'
-    : work.exercise?.title ?? 'C 编程练习';
+  const title = exerciseName(work.exercise?.exercise_id, work.exercise?.title);
   const workspace = work.session?.workspace;
   const statement = work.exercise?.exercise_id === 'c-file-001'
     ? work.exercise.statement.split('## 建议的学习顺序')[0]
@@ -34,7 +33,9 @@ export default function App() {
   const tooLarge = new TextEncoder().encode(work.code).length > 65536;
   const canSave = Boolean(workspace && !work.loading && !work.busy && !work.conflict && !tooLarge
     && (work.dirty || work.pending));
-  const samples = work.exercise?.exercise_id === 'c-file-001' ? learning.capabilities?.reviewed_samples : undefined;
+  // 本机可运行自写代码时不需要已审核示例；示例只在「只运行已审核代码」的环境出现。
+  const samples = work.exercise?.exercise_id === 'c-file-001' && learning.capabilities
+    && !learning.capabilities.arbitrary_execution_enabled ? learning.capabilities.reviewed_samples : undefined;
 
   function closeSidebar() {
     setSidebarOpen(false);
@@ -59,7 +60,7 @@ export default function App() {
           disabled={work.busy || work.loading || Boolean(work.pending)}
           onChange={event => {
             const sample = samples.find(item => item.sha256 === event.target.value);
-            if (sample) work.setCode(sample.code);
+            if (sample && (!work.dirty || window.confirm('载入示例会替换编辑器里尚未保存的修改，继续吗？'))) work.setCode(sample.code);
           }}>
           <option value="" disabled>示例</option>
           {samples.map(sample => <option key={sample.sha256} value={sample.sha256}>{sample.title}</option>)}
@@ -72,9 +73,11 @@ export default function App() {
         </button>}
       </div>
     </div>
+    {!workspace && !work.loading && work.exercise && <p className="editor-note start-note">这是起始代码，点击「开始练习」后即可编辑、保存和运行。</p>}
     {tooLarge && <p className="editor-note error" role="alert">代码不能超过 64 KiB。</p>}
     <Suspense fallback={<p className="editor-note" role="status">正在打开编辑器…</p>}>
       <CodeEditor code={work.code} readOnly={!workspace || work.loading || work.busy || Boolean(work.pending)}
+        readOnlyMessage={!workspace ? '点击右上方「开始练习」后即可编辑。' : '正在保存或读取，请稍候。'}
         onChange={work.setCode} onSave={save} />
     </Suspense>
     {work.conflict && <div className="conflict">
