@@ -87,6 +87,7 @@ function HintResult({ hint, sessionId, currentId, onRetry }: {
       </div>}
       {hint.result && <>
         {hint.workspace_version_id !== currentId && <p className="quiet">基于旧版代码</p>}
+        {hint.result.hypothesis && <p className="hypothesis-note">含推测：其中对代码的判断还需要用运行结果核对。</p>}
         <MarkdownContent>{hint.result.message}</MarkdownContent>
         {hint.result.learning?.next_question && <div className="learning-question">
           <MarkdownContent>{hint.result.learning.next_question}</MarkdownContent>

@@ -19,7 +19,8 @@ from labguide_api.nvidia import ModelError
 from labguide_api.project_context import context_basis
 from labguide_api.retrieval import retrieve,prepare_retrieval
 from labguide_api.tables import execution_runs as runs,workspace_versions
-from labguide_api.tutoring import SYSTEM as TUTOR_SYSTEM, course_overview, model_sources, needs_execution, reference_sources, repair_message
+from labguide_api.tutoring import (SYSTEM as TUTOR_SYSTEM, course_overview, mark_unobserved, model_sources,
+    needs_execution, reference_sources, repair_message, repeats_question)
 
 
 class AgentState(TypedDict,total=False):
@@ -32,6 +33,8 @@ class AgentState(TypedDict,total=False):
     sources:list
     verified:bool
     public_passed:bool
+    observed:bool
+    last_question:str
     calls:int
     pending_tools:list
     trace:list
@@ -139,7 +142,21 @@ hint必须引用实际章节id；clarification可无引用。不要用Markdown�
         trace.append({'action':'controller','reason':'requested_current_execution'})
     return {'messages':messages,
             'sources':sources,'verified':verified,'public_passed':bool(evidence and evidence['status']=='finished' and evidence['outcome']=='passed'),
+            'observed':bool(evidence and evidence['status']=='finished'),
+            'last_question':next((((item['result'] or {}).get('learning') or {}).get('next_question','') for item in previous),''),
             'calls':0,'repairs':0,'needs_repair':False,'pending_tools':pending,'trace':trace}
+
+
+def can_repair(state):
+    return state.get('repairs',0)<1 and state['calls']<2
+
+
+def repair(state,message,result,trace,code):
+    return {'messages':state['messages']+[message,
+        {'role':'user','content':repair_message(code,state['sources'])}],
+        'calls':state['calls']+1,'repairs':state.get('repairs',0)+1,
+        'needs_repair':True,'pending_tools':[],'result':None,'tool_provider':result['provider'],
+        'trace':trace+[{'action':'answer_check','reason':code}]}
 
 
 def decide(state):
@@ -168,14 +185,17 @@ def decide(state):
         except ModelError as error:
             recoverable={'hint_invalid_format','hint_invalid_citation','hint_missing_citation',
                 'hint_boundary_exceeded','hint_unverified_completion'}
-            if tutor and error.code in recoverable and state.get('repairs',0)<1 and state['calls']<2:
-                return {'messages':state['messages']+[message,
-                    {'role':'user','content':repair_message(error.code,state['sources'])}],
-                    'calls':state['calls']+1,'repairs':state.get('repairs',0)+1,
-                    'needs_repair':True,'pending_tools':[],'result':None,'tool_provider':result['provider'],
-                    'trace':trace+[{'action':'answer_check','reason':error.code}]}
+            if tutor and error.code in recoverable and can_repair(state):
+                return repair(state,message,result,trace,error.code)
             error.trace=trace+[{'action':'answer_check','reason':error.code}]
             raise
+        if tutor:
+            # 逐字重复上一轮检查问题时修正一次；额度用完则接受原回答，不让学生收到失败。
+            if repeats_question(answer,state.get('last_question')) and can_repair(state):
+                return repair(state,message,result,trace,'teaching_repeated_question')
+            answer,marked=mark_unobserved(answer,state.get('observed',False))
+            if marked:
+                trace.append({'action':'answer_check','reason':'hypothesis_without_run'})
         if answer.get('learning'):
             trace.append({'action':'teaching_step',**answer['learning']})
     return {'messages':state['messages']+[message],'calls':state['calls']+1,
@@ -187,6 +207,7 @@ def execute_tools(state):
     turn=state['turn']
     messages=list(state['messages']);sources=list(state['sources']);trace=list(state['trace'])
     public_passed=state.get('public_passed',False)
+    observed=state.get('observed',False)
     if sum(step.get('action')=='tool' for step in trace)+len(state['pending_tools'])>3:
         raise ModelError('turn_tool_budget_exhausted')
     for call in state['pending_tools']:
@@ -233,6 +254,7 @@ def execute_tools(state):
                         run=connection.execute(select(runs).where(runs.c.id==run_id)).mappings().one()
                 result=compact_run(run)
                 public_passed=public_passed or (run['status']=='finished' and run['outcome']=='passed')
+                observed=observed or run['status']=='finished'
             else:
                 raise ValueError()
         except APIError as error:
@@ -241,7 +263,8 @@ def execute_tools(state):
             raise ModelError('invalid_tool_arguments') from None
         messages.append({'role':'tool','tool_call_id':call['id'],'content':json.dumps(result,ensure_ascii=False)})
         trace.append({'action':'tool','name':name,'arguments':arguments,'result':result})
-    return {'messages':messages,'sources':sources,'trace':trace,'pending_tools':[],'public_passed':public_passed}
+    return {'messages':messages,'sources':sources,'trace':trace,'pending_tools':[],'public_passed':public_passed,
+        'observed':observed}
 
 
 def build_graph(checkpointer):

@@ -73,9 +73,14 @@ def course_overview(snapshot, limit=4):
     return chapters, sources[:limit]
 
 
+REPAIR_GUIDANCE = {
+    "teaching_repeated_question": "上一轮已经逐字问过同一个检查问题。结合学生这次的回答，换一个有区分力的新例子或新角度提问。",
+}
+
+
 def repair_message(error_code, sources):
     return (
-        "刚才的回答需要修正，原因是 " + error_code + "。"
+        "刚才的回答需要修正，原因是 " + error_code + "。" + REPAIR_GUIDANCE.get(error_code, "") +
         "保持同一教学目标，只重写符合规则的 JSON，不追加工具调用。"
         "可用引用编号只有 " + ", ".join(source["ref"] for source in sources) + "。"
         "有来源的解释用 hint；确实缺少资料时用 clarification 并提出具体澄清问题。"
@@ -92,3 +97,26 @@ def needs_execution(message):
         r"\b(?:run|test|compile)\b.{0,30}\b(?:code|test|program)\b|where.{0,30}wrong",
         message, re.IGNORECASE,
     ))
+
+
+CODE_CLAIM = re.compile(
+    r"你的?(?:当前|现在的?)?(?:代码|程序|实现|循环|版本)|当前(?:的)?(?:代码|程序|实现|版本)|这段代码"
+    r"|your (?:current )?(?:code|program|implementation|loop)",
+    re.IGNORECASE,
+)
+
+
+def mark_unobserved(answer, observed):
+    """当前版本没有完成的运行记录时，对学生代码的判断只能是推测。返回 (answer, 是否改动)。"""
+    if observed or answer.get("hypothesis") or not CODE_CLAIM.search(answer.get("message", "")):
+        return answer, False
+    return {**answer, "hypothesis": True}, True
+
+
+def _question_key(text):
+    return re.sub(r"[\s`*_，。？！、；：,.?!;:（）()「」“”\"']", "", text or "").lower()
+
+
+def repeats_question(answer, previous_question):
+    current = (answer.get("learning") or {}).get("next_question")
+    return bool(current and previous_question) and _question_key(current) == _question_key(previous_question)
