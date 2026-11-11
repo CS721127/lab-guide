@@ -31,7 +31,12 @@ def main() -> None:
             except OSError:
                 raise SystemExit(f"本地端口 {port} 已被占用。如果 LabGuide 已启动，请直接打开 http://127.0.0.1:5180/ 。否则先确认占用该端口的程序。")
 
-    env = {**os.environ, "PYTHONPATH": str(ROOT / "services/api/src")}
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(ROOT / "services/api/src"),
+        "LABGUIDE_LOCAL_OWN_CODE": "1",
+        "LABGUIDE_QUICK_HINTS": "1",
+    }
     commands = [
         ([str(python), "deploy/prepare_local_database.py"], "准备本地数据库配置（保留已有密码）"),
         ([docker, "compose", "up", "-d", "--wait", "db"], "启动本项目数据库（保留数据卷）"),

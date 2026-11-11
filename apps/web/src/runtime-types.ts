@@ -10,7 +10,7 @@ export interface Hint {
   hint_level: string; trace: { action: string; name?: string; model?: string; provider?: string; duration_ms?: number; basis?: ProjectBasis; routing?: { provider: string; reason: string }[] }[];
   result: { message: string; hypothesis: boolean; sources: { id: string; source_id: string; version: string; section: string; content: string }[] } | null;
 }
-export interface Capabilities { notice: string; current_code_approved: boolean; workspace_version_id: string | null; verification_passed: boolean; reviewed_samples: { title: string; sha256: string; code: string }[] }
+export interface Capabilities { arbitrary_execution_enabled: boolean; current_code_approved: boolean; workspace_version_id: string | null; reviewed_samples: { title: string; sha256: string; code: string }[] }
 export interface ModelStatus {
   configured: boolean; model: string; daily_used: number; daily_limit: number;
   personal_used: number; personal_limit: number; allowed_providers: string[]; notice: string;

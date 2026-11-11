@@ -42,7 +42,7 @@ function explain(error: unknown) {
   const messages: Record<string, string> = {
     database_unavailable: '本地数据库暂时不可用。恢复服务后可以重试，你的代码仍在编辑区。',
     request_in_progress: '上一次请求仍在处理，请稍后点击重试。',
-    workspace_conflict: '另一个页面保存了新版本。你的草稿仍在编辑区，请先对照下方“保存详情”中的代码。',
+    workspace_conflict: '另一个页面保存了新版本。请对照已保存代码，你的草稿还在。',
     idempotency_conflict: '这次请求的编号与内容不一致。草稿已保留，请重新保存。',
     session_not_found: '没有找到这次练习。请检查地址中的会话编号。',
     invalid_request: '代码需要是有效文本，大小不超过 64 KiB。',
@@ -136,6 +136,7 @@ export function useWorkspace() {
       }
       setPending(null);
       tabWrite(storageKey, null);
+      return result;
     } catch (error) {
       setError(explain(error));
       if (error instanceof RequestError && [401, 403, 404, 409, 422].includes(error.status) &&
@@ -156,10 +157,11 @@ export function useWorkspace() {
       body: { exercise_id: exercise?.exercise_id ?? selectedId, exercise_version: exercise?.version ?? selectedVersion } });
   }
 
-  function save() {
+  async function save() {
     if (!session) return;
-    void submit(pending ?? { key: crypto.randomUUID(), path: `/sessions/${session.id}/workspace`, method: 'PUT',
+    const result = await submit(pending ?? { key: crypto.randomUUID(), path: `/sessions/${session.id}/workspace`, method: 'PUT',
       body: { code, expected_workspace_version_id: baseId } });
+    return result && 'sequence' in result ? result : undefined;
   }
 
   function continueDraft() {

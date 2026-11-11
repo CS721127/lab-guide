@@ -10,7 +10,7 @@ from labguide_api.database import app_engine
 from labguide_api.learning import canonical_hash
 from labguide_api.model_budget import requests, reserved_call, daily_limit
 from labguide_api.model_budget import today_usage
-from labguide_api.nvidia import ModelError
+from labguide_api.nvidia import ModelError, require_free_model
 from labguide_api.provider_registry import providers, credential, free_confirmed, quality_approved, make_provider
 from labguide_api.tables import metadata
 
@@ -111,10 +111,12 @@ def status(connection,owner):
         'embedding_provider':'nvidia','notice':'聊天按已告知的合格池调度；NVIDIA还可能接收问题/项目说明与公开资料片段用于检索嵌入。Google免费层内容可能用于改进产品。'})
 
 
-def generate(owner,messages,*,tools=None,request_id=None,max_tokens=1024,allowed_providers=None):
+def generate(owner,messages,*,tools=None,request_id=None,max_tokens=1024,allowed_providers=None,quick=False):
     identifier=request_id or uuid4()
     allowed=sorted(set(allowed_providers or ['nvidia']))
     payload={'messages':messages,'tools':tools,'max_tokens':max_tokens,'allowed_providers':allowed}
+    if quick:
+        payload['quick']=True
     digest=canonical_hash(payload)
     with app_engine().begin() as connection:
         connection.execute(text('SELECT pg_advisory_xact_lock(35423701)'))
@@ -140,6 +142,9 @@ def generate(owner,messages,*,tools=None,request_id=None,max_tokens=1024,allowed
         for spec in specs:
             if attempted>=2:break
             name=spec['id']
+            if quick and spec.get('quick_model'):
+                spec={**spec,'model':spec['quick_model']}
+                require_free_model(spec['model'],'chat',spec['endpoint'])
             count=estimated_tokens(messages,tools,max_tokens)
             def admit(connection):admit_provider(connection,owner,quota_spec(name),count)
             def invoke():return make_provider(spec).complete(messages,tools=tools,max_tokens=max_tokens)

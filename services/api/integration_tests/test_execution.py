@@ -38,6 +38,47 @@ def test_queue_cancellation_and_inaccessible_run(learner):
     assert request("GET", f"/runs/{run['id']}").status_code == 404
 
 
+def test_local_worker_runs_own_public_source_only(learner, monkeypatch):
+    import runpy
+    from labguide_api import container_runner
+    from labguide_api.database import ROOT
+
+    calls = []
+    def compile_source(code, cases, *, reviewed_only, warnings_as_errors, **kwargs):
+        calls.append((code, reviewed_only, warnings_as_errors))
+        if reviewed_only:
+            raise container_runner.RunnerError("code_review_required")
+        return {"outcome": "test_failed", "tests": []}
+
+    monkeypatch.setattr(container_runner, "run_code", compile_source)
+    worker = runpy.run_path(str(ROOT / "services/runner/worker.py"))
+    monkeypatch.setitem(worker["process_one"].__globals__, "verification_cases", lambda *args: [])
+    session = start()
+    prefix = f"/sessions/{session['id']}"
+    code = "int main(void) { return 0; }"
+    saved = request("PUT", prefix + "/workspace", json={
+        "code": code, "expected_workspace_version_id": session["workspace"]["id"],
+    })
+    assert saved.status_code == 201
+    version = {"workspace_version_id": saved.json()["id"]}
+
+    monkeypatch.delenv("LABGUIDE_LOCAL_OWN_CODE", raising=False)
+    assert not request("GET", f"/runtime/capabilities?session_id={session['id']}").json()["arbitrary_execution_enabled"]
+    restricted = request("POST", prefix + "/runs", json=version).json()
+    assert worker["process_one"]()
+    assert request("GET", f"/runs/{restricted['id']}").json()["error_code"] == "code_review_required"
+
+    monkeypatch.setenv("LABGUIDE_LOCAL_OWN_CODE", "1")
+    assert request("GET", f"/runtime/capabilities?session_id={session['id']}").json()["arbitrary_execution_enabled"]
+    local = request("POST", prefix + "/runs", json=version).json()
+    assert worker["process_one"]()
+    assert request("GET", f"/runs/{local['id']}").json()["outcome"] == "test_failed"
+    private = request("POST", prefix + "/verify", json=version).json()
+    assert worker["process_one"]()
+    assert request("GET", f"/runs/{private['id']}").json()["error_code"] == "code_review_required"
+    assert calls == [(code, True, True), (code, False, False), (code, True, True)]
+
+
 def test_worker_attempt_expiry_fences_late_result_and_preserves_historical_binding(learner):
     from sqlalchemy import text, update
     from labguide_api.run_store import claim_run, finalize_run

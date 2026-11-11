@@ -1,11 +1,17 @@
 """worker 的持久领取与结果提交；数据库时钟决定尝试是否仍有效。"""
 from uuid import uuid4
 from hashlib import sha256
+import os
 
 from sqlalchemy import and_, func, or_, select, text, update
 
 from labguide_api.database import app_engine
 from labguide_api.tables import execution_runs as runs, workspace_versions, exercise_versions
+
+
+def local_code_enabled():
+    """Only the loopback development launcher enables open public runs."""
+    return os.environ.get("LABGUIDE_LOCAL_OWN_CODE") == "1"
 
 
 def claim_run():

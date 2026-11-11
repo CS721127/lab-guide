@@ -56,9 +56,8 @@ export default function ProjectContextPanel({ sessionId, basis, disabled, onSave
     } finally { setBusy(false); }
   }
   return <div className="project-context">
-    <p className="quiet">AI 将依据：{basis ? `题目 v${basis.task.version} · 第 ${basis.workspace.sequence} 版已保存代码` : '正在读取项目依据…'}{basis?.declaration ? ' · 已保存项目说明' : ' · 尚未补充项目说明'}</p>
-    <details open={hasPending || undefined}><summary>补充项目说明（可选）{dirty ? ' · 未保存' : ''}</summary>
-      <p className="quiet">告诉 AI 你的目标和卡点。说明会随这次练习保存；不要填写个人信息或密钥。留空也能提问。</p>
+    <details open={hasPending || undefined}><summary>项目说明{dirty ? ' · 未保存' : ''}</summary>
+      <p className="quiet">AI 会参考题目、已保存的代码、运行结果和这里的说明。</p>
       <form onSubmit={event => { event.preventDefault(); void save(); }}>
         {(Object.keys(empty) as (keyof Fields)[]).map(key => <label key={key} htmlFor={`project-${key}`}>{fieldLabels[key]}
           <textarea id={`project-${key}`} rows={2} maxLength={800} value={fields[key]} disabled={busy || hasPending || disabled}
@@ -68,8 +67,5 @@ export default function ProjectContextPanel({ sessionId, basis, disabled, onSave
       </form>
       {message && <p role="status">{message}</p>}
     </details>
-    {basis && <details><summary>查看 AI 能看到的项目范围</summary><p>题目：{basis.task.title} · {basis.task.language} / {basis.task.entrypoint}</p>
-      <p>包括题目要求、已保存代码、当前代码的公开运行结果、相关课程章节、近期提示和学习说明。未保存的编辑不会发送。</p>
-      <p>项目说明属于你的自述；AI 会与题目和运行证据对照。它看不到你电脑上的其他文件、完整外部仓库、私有验收用例或参考答案。</p></details>}
   </div>;
 }

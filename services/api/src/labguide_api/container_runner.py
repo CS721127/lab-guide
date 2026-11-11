@@ -122,7 +122,7 @@ def reap_orphans():
     return removed
 
 
-def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True,run_id=None):
+def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True, warnings_as_errors=True, run_id=None):
     if reviewed_only and sha256(code.encode("utf-8")).hexdigest() not in reviewed_hashes():
         raise RunnerError("code_review_required")
     storage=ROOT/'.local/execution'
@@ -137,8 +137,10 @@ def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True,run_id=
             docker("create", "--pull", "never", *options(compiler,run_id), IMAGE, "sleep", "60")
             docker("start", compiler)
             docker("exec", "-i", compiler, "tee", "/tmp/main.c", stdin=source.read_bytes())
+            warning_flag = "-Werror " if warnings_as_errors else ""
             compiled = capture(["docker", "exec", compiler, "sh", "-c",
-                "gcc -std=c17 -Wall -Wextra -Werror /tmp/main.c -o /tmp/program; result=$?; printf '%s' \"$result\" > /tmp/compiler-exit; exit 0"], compiler, 20)
+                f"gcc -std=c17 -Wall -Wextra {warning_flag}/tmp/main.c -o /tmp/program; "
+                "result=$?; printf '%s' \"$result\" > /tmp/compiler-exit; exit 0"], compiler, 20)
             if compiled["timed_out"]:
                 return {"outcome": "time_limit_exceeded", "compile": compiled, "tests": []}
             if compiled["output_truncated"]:

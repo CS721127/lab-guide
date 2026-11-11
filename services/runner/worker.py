@@ -7,7 +7,7 @@ import time
 
 from labguide_api.container_runner import RunnerError, run_code,reap_orphans
 from labguide_api.database import ROOT
-from labguide_api.run_store import claim_run, finalize_run, is_cancelled, run_inputs
+from labguide_api.run_store import claim_run, finalize_run, is_cancelled, local_code_enabled, run_inputs
 from labguide_api.agent_worker import process_agent_one
 from labguide_api.run_store import source_is_approved
 from labguide_api.package_worker import process_package_one
@@ -42,7 +42,12 @@ def process_one():
     try:
         code, exercise = run_inputs(run)
         cases = exercise["public_tests"] if run["kind"] == "public" else verification_cases(run["exercise_id"], run["exercise_version"])
-        report = run_code(code, cases, cancelled=lambda: is_cancelled(run),reviewed_only=not source_is_approved(run),run_id=run['id'])
+        local_public_run = run["kind"] == "public" and local_code_enabled()
+        report = run_code(
+            code, cases, cancelled=lambda: is_cancelled(run),
+            reviewed_only=not (local_public_run or source_is_approved(run)),
+            warnings_as_errors=not local_public_run, run_id=run["id"],
+        )
         accepted = finalize_run(run, report["outcome"], report)
         logger.info("run_finished id=%s accepted=%s outcome=%s", run["id"], accepted, report["outcome"])
     except (RunnerError, ValueError) as error:

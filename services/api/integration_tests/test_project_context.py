@@ -77,14 +77,25 @@ def test_agent_uses_queued_context_and_code_not_later_edits(learner, monkeypatch
     from labguide_api import agent_graph
     from labguide_api.agent_worker import process_agent_one
     from labguide_api.model_budget import requests
-    from labguide_api.nvidia import NvidiaClient
+    from labguide_api.nvidia import NvidiaClient, QUICK_MODEL
     from labguide_api.database import checkpoint_url
     from langgraph.checkpoint.postgres import PostgresSaver
     monkeypatch.setenv('NVIDIA_API_KEY', 'test-only')
+    monkeypatch.setenv('LABGUIDE_QUICK_HINTS', '1')
     queries = []
-    monkeypatch.setattr(agent_graph, 'prepare_retrieval', lambda owner, ex, version, query: queries.append(query) or 'bm25')
+    def unexpected_embedding(*args):
+        raise AssertionError('Quick hints use local retrieval only.')
+    monkeypatch.setattr(agent_graph, 'prepare_retrieval', unexpected_embedding)
+    retrieve = agent_graph.retrieve
+    def local_retrieve(connection, exercise, version, query, *, owner):
+        assert owner is None
+        queries.append(query)
+        return retrieve(connection, exercise, version, query)
+    monkeypatch.setattr(agent_graph, 'retrieve', local_retrieve)
     captured = []
     def complete(self, messages, **kwargs):
+        assert self.model == QUICK_MODEL
+        assert kwargs['tools'] is None
         captured.append(json.loads(messages[1]['content']))
         return {'content': json.dumps({'message': '先确认末尾字符与 EOF 的区别，再检查循环退出条件。',
             'citations': [], 'kind': 'clarification', 'hypothesis': True}),
@@ -93,6 +104,10 @@ def test_agent_uses_queued_context_and_code_not_later_edits(learner, monkeypatch
     session = start()
     path = f"/sessions/{session['id']}/project-context"
     declaration = request('PUT', path, json={'goal': '理解字符读取', 'current_work': '追踪字符', 'blocker': '项目卡点标记'}).json()
+    from labguide_api.run_store import claim_run, finalize_run
+    run = request('POST', f"/sessions/{session['id']}/runs", json={
+        'workspace_version_id': session['workspace']['id']}).json()
+    assert finalize_run(claim_run(), 'test_failed', {'tests': []})
     turn = request('POST', f"/sessions/{session['id']}/agent-turns", json={
         'workspace_version_id': session['workspace']['id'], 'message': '下一步怎么检查',
         'expected_project_context_id': declaration['id']}).json()
@@ -103,10 +118,12 @@ def test_agent_uses_queued_context_and_code_not_later_edits(learner, monkeypatch
         assert process_agent_one()
         final = request('GET', f"/agent-turns/{turn['id']}").json()
         assert final['status'] == 'finished', final
+        assert len(captured) == 1
         context = captured[0]
         assert context['project_context']['declaration'] == declaration
         assert context['project_context']['workspace']['id'] == session['workspace']['id']
         assert context['code'] == session['workspace']['code']
+        assert context['public_execution']['run_id'] == run['id']
         assert '项目卡点标记' in queries[0]
         assert '后来改掉的目标' not in json.dumps(context, ensure_ascii=False)
         assert context['independent_verification_passed'] is False

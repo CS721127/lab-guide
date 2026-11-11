@@ -1,4 +1,5 @@
 """持久回合调度；检查点连接上的会话锁避免两个 worker 同时推进同一图。"""
+import os
 from uuid import UUID,uuid4
 
 from fastapi.encoders import jsonable_encoder
@@ -42,7 +43,8 @@ def process_agent_one():
                 if snapshot.values and not snapshot.next:
                     result=snapshot.values
                 else:
-                    inputs=({'turn':jsonable_encoder(dict(row))} if not snapshot.values else
+                    inputs=({'turn':jsonable_encoder(dict(row)), 'quick':os.environ.get('LABGUIDE_QUICK_HINTS')=='1'}
+                            if not snapshot.values else
                             Command(resume=True) if snapshot.interrupts else None)
                     # 不向 LangSmith 或任何其他观测供应商发送学生内容。
                     with tracing_context(enabled=False):

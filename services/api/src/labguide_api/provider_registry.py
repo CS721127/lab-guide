@@ -7,7 +7,7 @@ from dotenv import dotenv_values
 
 from labguide_api.database import ROOT
 from labguide_api.chat_provider import CompatibleProvider
-from labguide_api.nvidia import ModelError, NvidiaClient, require_free_model
+from labguide_api.nvidia import ModelError, NvidiaClient, QUICK_MODEL, require_free_model
 
 OFFICIAL = {
     'google': ('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', 'GEMINI_API_KEY'),
@@ -25,6 +25,7 @@ def providers():
         for spec in specs:
             if (spec['endpoint'],spec['key_env'])!=OFFICIAL[spec['id']]: raise ValueError()
             if spec['model'] not in MODELS[spec['id']]: raise ValueError()
+            if 'quick_model' in spec and (spec['id']!='nvidia' or spec['quick_model']!=QUICK_MODEL): raise ValueError()
             if not all(type(spec[key]) is int and spec[key]>0 for key in ('rpm','rpd','tpm','tpd')): raise ValueError()
         return specs
     except (OSError,ValueError,KeyError,TypeError): raise ModelError('gateway_policy_invalid') from None

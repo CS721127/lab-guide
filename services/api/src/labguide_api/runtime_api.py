@@ -7,6 +7,7 @@ from fastapi import APIRouter,Response
 from sqlalchemy import select
 from labguide_api.database import ROOT
 from labguide_api.learning import Owner,owned_session
+from labguide_api.run_store import local_code_enabled
 from labguide_api.database import app_engine
 from labguide_api.tables import workspace_versions,execution_runs
 from labguide_api.teacher import approvals
@@ -37,6 +38,8 @@ def capabilities(response:Response,owner:Owner,session_id:UUID|None=None):
             verified=connection.execute(select(execution_runs.c.id).where(execution_runs.c.session_id==session_id,
                 execution_runs.c.workspace_version_id==workspace_id,execution_runs.c.kind=='verification',
                 execution_runs.c.status=='finished',execution_runs.c.outcome=='passed').limit(1)).first() is not None
-    return {'mode':'reviewed_local_demo','arbitrary_execution_enabled':False,'reviewed_samples':samples,'current_code_approved':current_approved,
+    enabled = local_code_enabled()
+    return {'mode':'local_workspace' if enabled else 'reviewed_local_demo',
+            'arbitrary_execution_enabled':enabled,'reviewed_samples':samples,'current_code_approved':current_approved,
             'workspace_version_id':workspace_id,'verification_passed':verified,
-            'notice':'当前演示只执行已审核示例。编辑后的代码可以保存和获得提示，运行前需要维护者审阅。'}
+            'notice':'可运行已保存的代码。' if enabled else '当前环境只运行已审核代码。'}

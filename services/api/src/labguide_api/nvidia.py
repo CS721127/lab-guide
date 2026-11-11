@@ -8,6 +8,7 @@ from dotenv import dotenv_values
 from labguide_api.database import ROOT
 
 DEFAULT_MODEL = "minimaxai/minimax-m3.1-flash"
+QUICK_MODEL = "nvidia/nemotron-3.5-bolt-e4b"
 ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions"
 
 
@@ -48,10 +49,14 @@ class NvidiaClient:
                    "max_tokens": min(max_tokens, 4096), "temperature": 0.3}
         if tools:
             payload.update(tools=tools, tool_choice="auto")
+        quick = self.model == QUICK_MODEL and not tools
+        if quick:
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
         started = time.monotonic()
         try:
             from labguide_api.provider_http import provider_json
-            result=provider_json(ENDPOINT,payload,self.api_key,transport=self.transport)
+            result=provider_json(ENDPOINT,payload,self.api_key,transport=self.transport,
+                timeout_seconds=25 if quick else 90)
             from labguide_api.chat_provider import normalize_response
             return normalize_response(result,self.model,started)
         except (ValueError, KeyError, IndexError, TypeError):

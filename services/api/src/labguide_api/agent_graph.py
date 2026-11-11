@@ -23,6 +23,7 @@ from labguide_api.tables import execution_runs as runs,workspace_versions
 
 class AgentState(TypedDict,total=False):
     turn:dict
+    quick:bool
     messages:list
     sources:list
     verified:bool
@@ -54,20 +55,23 @@ def compact_run(row):
 
 def prepare(state):
     turn=state['turn']
-    with app_engine().connect() as connection:
-        scope=owned_session(connection,UUID(turn['session_id']),UUID(turn['owner_id']))
-        snapshot=exercise_snapshot(connection,scope['exercise_id'],scope['exercise_version'])
+    owner=UUID(turn['owner_id'])
+    session_id=UUID(turn['session_id'])
+    quick=state.get('quick',False)
     declaration=turn.get('project_context')
+    with app_engine().connect() as connection:
+        scope=owned_session(connection,session_id,owner)
+        snapshot=exercise_snapshot(connection,scope['exercise_id'],scope['exercise_version'])
     query=' '.join([turn['message'],snapshot['title'],*(
         (declaration or {}).get(field,'') for field in ('goal','current_work','blocker'))])[:1000]
-    retrieval_method=prepare_retrieval(UUID(turn['owner_id']),scope['exercise_id'],scope['exercise_version'],query)
+    retrieval_method='bm25_zh_code' if quick else prepare_retrieval(owner,scope['exercise_id'],scope['exercise_version'],query)
     with app_engine().connect() as connection:
-        session=owned_session(connection,UUID(turn['session_id']),UUID(turn['owner_id']))
+        session=owned_session(connection,session_id,owner)
         snapshot=exercise_snapshot(connection,session['exercise_id'],session['exercise_version'])
         code=connection.execute(select(workspace_versions.c.code).where(workspace_versions.c.id==UUID(turn['workspace_version_id']),
             workspace_versions.c.session_id==UUID(turn['session_id']))).scalar_one()
         basis=context_basis(connection,session,UUID(turn['workspace_version_id']),declaration)
-        sources=retrieve(connection,session['exercise_id'],session['exercise_version'],query,owner=UUID(turn['owner_id']))
+        sources=retrieve(connection,session['exercise_id'],session['exercise_version'],query,owner=None if quick else owner)
         evidence=connection.execute(select(runs).where(runs.c.id==UUID(basis['public_execution']['id']))
             ).mappings().one() if basis['public_execution'] else None
         verified=basis['independent_verification_passed']
@@ -89,6 +93,12 @@ project_context.task和workspace描述实际题目与代码版本；declaration�
 结合这些信息解释当前局部下一步；自述与题目或运行证据冲突时指出差异。缺少关键项目背景时先澄清，不猜测未提供的文件、框架或需求。
 只输出一个JSON对象，字段恰好为 message（中文提示）, citations（实际给出的章节id数组）, kind（hint或clarification）, hypothesis（布尔）。
 hint必须引用实际章节id；clarification可无引用。不要用Markdown代码围栏，不给完整函数，不宣称已经完成练习。'''
+    if quick:
+        system=system.replace(
+            '只能调用给定的检索和公开测试工具；',
+            '使用随请求提供的课程资料和运行记录直接作答；',
+        ).replace('说明不确定或调用测试', '说明不确定，必要时建议学生先运行代码')
+        system+='先直接回答问题，给出一个可操作的下一步。通常用两到四句，避免重复题目和背景。'
     context={'student_request':turn['message'],'hint_level':turn['hint_level'],'code':code,
              'task':snapshot['statement'],'project_context':basis,'sources':sources,'public_execution':compact_run(evidence) if evidence else None,
              'independent_verification_passed':verified,'previous_hints':history,
@@ -103,9 +113,12 @@ hint必须引用实际章节id；clarification可无引用。不要用Markdown�
 def decide(state):
     if state['calls']>=3: raise ModelError('turn_step_budget_exhausted')
     turn=state['turn']
-    result=call_model(UUID(turn['owner_id']),state['messages'],tools=TOOLS,
-        request_id=uuid5(UUID(turn['id']),f"model-{state['calls']}"),max_tokens=4096,
+    quick=state.get('quick',False)
+    result=call_model(UUID(turn['owner_id']),state['messages'],tools=None if quick else TOOLS,quick=quick,
+        request_id=uuid5(UUID(turn['id']),f"model-{state['calls']}"),max_tokens=768 if quick else 4096,
         allowed_providers=[state['tool_provider']] if state.get('tool_provider') else turn.get('allowed_providers',['nvidia']))
+    if quick and result['tool_calls']:
+        raise ModelError('model_invalid_response')
     message={'role':'assistant','content':result['content'] or None}
     if result['tool_calls']: message['tool_calls']=result['tool_calls']
     trace=state['trace']+[{'action':'model','provider':result['provider'],'model':result['model'],'routing':result['routing'],
