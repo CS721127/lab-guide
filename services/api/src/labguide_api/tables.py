@@ -37,4 +37,5 @@ execution_runs = sa.Table("execution_runs", metadata,
     sa.Column("lease_expires_at", sa.DateTime(timezone=True)),
     sa.Column("cancel_requested", sa.Boolean), sa.Column("result", JSONB),
     sa.Column("error_code", sa.String(64)), sa.Column("created_at", sa.DateTime(timezone=True)),
-    sa.Column("started_at", sa.DateTime(timezone=True)), sa.Column("finished_at", sa.DateTime(timezone=True)))
+    sa.Column("started_at", sa.DateTime(timezone=True)), sa.Column("finished_at", sa.DateTime(timezone=True)),
+    sa.Column("toolchain_id", sa.String(32)))

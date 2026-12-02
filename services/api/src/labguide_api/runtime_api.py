@@ -11,6 +11,7 @@ from labguide_api.run_store import local_code_enabled
 from labguide_api.database import app_engine
 from labguide_api.tables import workspace_versions,execution_runs
 from labguide_api.teacher import approvals
+from labguide_api import toolchains
 
 router=APIRouter(tags=['runtime'])
 
@@ -42,4 +43,5 @@ def capabilities(response:Response,owner:Owner,session_id:UUID|None=None):
     return {'mode':'local_workspace' if enabled else 'reviewed_local_demo',
             'arbitrary_execution_enabled':enabled,'reviewed_samples':samples,'current_code_approved':current_approved,
             'workspace_version_id':workspace_id,'verification_passed':verified,
+            'toolchains':toolchains.catalog(),
             'notice':'可运行已保存的代码。' if enabled else '当前环境只运行已审核代码。'}

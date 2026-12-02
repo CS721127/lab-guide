@@ -50,7 +50,9 @@ def main() -> None:
         print(explanation, flush=True)
         subprocess.run(command, cwd=ROOT, env=env, check=True)
 
-    image=json.loads((ROOT/'deploy/runner-image.json').read_text())['image']
+    # 只确保默认工具链镜像存在；其他工具链由 deploy/add_toolchain.py 登记，缺失时界面显示“未安装”。
+    image=json.loads((ROOT/'deploy/toolchains.json').read_text())
+    image=next(item['image'] for item in image['toolchains'] if item['id']==image['default'])
     if subprocess.run([docker,'image','inspect',image],capture_output=True).returncode:
         subprocess.run([docker,'pull',image],check=True)
 

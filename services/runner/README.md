@@ -12,7 +12,7 @@ PYTHONPATH=services/api/src .venv/bin/python services/runner/worker.py --role in
 
 正常使用start_local.py自动启动四个独立角色，慢模型不会阻塞执行。--role all仅用于兼容调试，--once只处理一次；生产调度不依赖单个串行all进程。索引任务带切分版本、租约和显式重试命名空间，旧缓存不会冒充新算法已完成。
 
-镜像与预置审核清单位于deploy/runner-image.json、deploy/reviewed-sources.json。还可由教师维护者审阅确切题目版本和源码SHA-256后授权。任意修改不会自动继承审批，执行拒绝不被误判为答错。
+编译工具链登记在deploy/toolchains.json（镜像按摘要或本机镜像ID固定，只能选择gcc/clang与C标准），用deploy/add_toolchain.py登记本机已有的编译器镜像；预置审核清单位于deploy/reviewed-sources.json。还可由教师维护者审阅确切题目版本和源码SHA-256后授权。任意修改不会自动继承审批，执行拒绝不被误判为答错。
 
 每个用例使用新容器。容器不挂载 Docker socket、个人目录或密钥，根目录只读、UID65534、无网络、无cap、限制CPU/内存/进程/文件大小，输出各64KiB。宿主只通过固定参数操作 Docker，不执行学生程序。
 

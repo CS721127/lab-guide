@@ -39,3 +39,15 @@ def test_uid_network_root_and_mount_restrictions_are_applied():
     result = subprocess.run(command, capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == '65534'
+
+
+def test_selected_c_standard_is_applied_and_version_is_recorded():
+    from labguide_api import toolchains
+    probe = ('#include <stdio.h>\nint main(void) { printf("%ld\\n", (long)__STDC_VERSION__); return 0; }\n')
+    case = [{"name": "standard", "input_file": "", "expected_stdout": "199901\n"}]
+    report = run_code(probe, case, reviewed_only=False, warnings_as_errors=False, toolchain=toolchains.get("gcc16-c99"))
+    assert report["outcome"] == "passed", report
+    assert report["compile"]["toolchain"]["id"] == "gcc16-c99"
+    assert "gcc" in report["compile"]["toolchain"]["version"].lower()
+    default = run_code(probe, [{**case[0], "expected_stdout": "201710\n"}], reviewed_only=False, warnings_as_errors=False)
+    assert default["outcome"] == "passed", default

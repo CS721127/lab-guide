@@ -11,8 +11,10 @@ from datetime import datetime,timezone
 import shutil
 
 from labguide_api.database import ROOT
+from labguide_api import toolchains
 
-IMAGE = json.loads((ROOT / "deploy/runner-image.json").read_text())["image"]
+# 默认工具链的镜像；其余镜像来自 deploy/toolchains.json。
+IMAGE = toolchains.default_image()
 OUTPUT_LIMIT = 65536
 
 
@@ -122,7 +124,9 @@ def reap_orphans():
     return removed
 
 
-def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True, warnings_as_errors=True, run_id=None):
+def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True, warnings_as_errors=True, run_id=None, toolchain=None):
+    toolchain = toolchain or toolchains.get()
+    image = toolchain["image"]
     if reviewed_only and sha256(code.encode("utf-8")).hexdigest() not in reviewed_hashes():
         raise RunnerError("code_review_required")
     storage=ROOT/'.local/execution'
@@ -134,13 +138,11 @@ def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True, warnin
         source.write_bytes(code.encode("utf-8"))
         compiler = "labguide-compile-" + uuid4().hex
         try:
-            docker("create", "--pull", "never", *options(compiler,run_id), IMAGE, "sleep", "60")
+            docker("create", "--pull", "never", *options(compiler,run_id), image, "sleep", "60")
             docker("start", compiler)
             docker("exec", "-i", compiler, "tee", "/tmp/main.c", stdin=source.read_bytes())
-            warning_flag = "-Werror " if warnings_as_errors else ""
             compiled = capture(["docker", "exec", compiler, "sh", "-c",
-                f"gcc -std=c17 -Wall -Wextra {warning_flag}/tmp/main.c -o /tmp/program; "
-                "result=$?; printf '%s' \"$result\" > /tmp/compiler-exit; exit 0"], compiler, 20)
+                toolchains.compile_command(toolchain, warnings_as_errors)], compiler, 20)
             if compiled["timed_out"]:
                 return {"outcome": "time_limit_exceeded", "compile": compiled, "tests": []}
             if compiled["output_truncated"]:
@@ -151,6 +153,8 @@ def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True, warnin
                 compiled["exit_code"] = int(docker("exec", compiler, "cat", "/tmp/compiler-exit"))
             except ValueError:
                 raise RunnerError("compiler_transport_failed") from None
+            version = docker("exec", compiler, "cat", "/tmp/compiler-version").decode("utf-8", "replace").strip()
+            compiled["toolchain"] = {"id": toolchain["id"], "label": toolchain["label"], "version": version[:120]}
             if compiled["exit_code"]:
                 return {"outcome": "compile_error", "compile": compiled, "tests": []}
             (root / "program").write_bytes(docker("exec", compiler, "cat", "/tmp/program"))
@@ -170,7 +174,7 @@ def run_code(code, cases, *, cancelled=lambda: False, reviewed_only=True, warnin
                 command = ["create", "--pull", "never", *options(container,run_id),
                     "--mount", f"type=bind,source={root / 'program'},target=/app/main,readonly",
                     "--mount", f"type=bind,source={root / 'input.txt'},target=/input/input.txt,readonly",
-                    IMAGE, "timeout", "--signal=KILL", "4", "/app/main", *arguments]
+                    image, "timeout", "--signal=KILL", "4", "/app/main", *arguments]
                 docker(*command)
                 observed = capture(["docker", "start", "-a", container], container, 3)
                 if not observed['timed_out'] and not observed['output_truncated']:

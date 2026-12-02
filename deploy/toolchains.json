@@ -1,0 +1,37 @@
+{
+  "default": "gcc16-c17",
+  "toolchains": [
+    {
+      "id": "gcc16-c17",
+      "label": "GCC 16.2 · C17",
+      "image": "gcc@sha256:07280eb2e744f1b7a2d8d4a3894c089ea07266c109758afc388a634bd098e4eb",
+      "tag_at_verification": "gcc:16.2.0-trixie",
+      "compiler": "gcc",
+      "standard": "c17"
+    },
+    {
+      "id": "gcc16-c11",
+      "label": "GCC 16.2 · C11",
+      "image": "gcc@sha256:07280eb2e744f1b7a2d8d4a3894c089ea07266c109758afc388a634bd098e4eb",
+      "tag_at_verification": "gcc:16.2.0-trixie",
+      "compiler": "gcc",
+      "standard": "c11"
+    },
+    {
+      "id": "gcc16-c99",
+      "label": "GCC 16.2 · C99",
+      "image": "gcc@sha256:07280eb2e744f1b7a2d8d4a3894c089ea07266c109758afc388a634bd098e4eb",
+      "tag_at_verification": "gcc:16.2.0-trixie",
+      "compiler": "gcc",
+      "standard": "c99"
+    },
+    {
+      "id": "gcc16-c23",
+      "compiler": "gcc",
+      "standard": "c23",
+      "image": "gcc@sha256:07280eb2e744f1b7a2d8d4a3894c089ea07266c109758afc388a634bd098e4eb",
+      "label": "GCC 16.2 · C23",
+      "tag_at_verification": "gcc:16.2.0-trixie"
+    }
+  ]
+}
