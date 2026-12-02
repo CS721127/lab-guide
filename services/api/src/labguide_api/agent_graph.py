@@ -1,5 +1,6 @@
 """一个主 Agent：课程证据、可选执行工具、受约束提示。"""
 import json
+import os
 from typing import TypedDict
 from uuid import UUID,uuid5
 
@@ -17,9 +18,12 @@ from labguide_api.learning import exercise_snapshot,owned_session
 from labguide_api.llm_gateway import generate as call_model
 from labguide_api.nvidia import ModelError
 from labguide_api.project_context import context_basis
+from labguide_api.run_insights import analyze as run_insights
+from labguide_api.learner_context import annotate_tests, describe_input, learner_trace
+from labguide_api import exercise_brief
 from labguide_api.retrieval import retrieve,prepare_retrieval
 from labguide_api.tables import execution_runs as runs,workspace_versions
-from labguide_api.tutoring import (SYSTEM as TUTOR_SYSTEM, course_overview, mark_unobserved, model_sources,
+from labguide_api.tutoring import (AUTO_REVIEW, tutor_system, completion_fallback, course_overview, mark_unobserved, model_sources,
     needs_execution, reference_sources, repair_message, repeats_question)
 
 
@@ -27,6 +31,7 @@ class AgentState(TypedDict,total=False):
     turn:dict
     quick:bool
     tutor:bool
+    auto:bool
     repairs:int
     needs_repair:bool
     messages:list
@@ -34,6 +39,7 @@ class AgentState(TypedDict,total=False):
     verified:bool
     public_passed:bool
     observed:bool
+    probes:int
     last_question:str
     calls:int
     pending_tools:list
@@ -49,14 +55,28 @@ TOOLS=[{'type':'function','function':{'name':'run_public_tests',
         'parameters':{'type':'object','properties':{'query':{'type':'string','maxLength':1000}},'required':['query'],'additionalProperties':False}}}]
 
 
-def compact_run(row):
+def enriched():
+    """可读用例、学习轨迹与题目要点。2026-11-12 的 40 例对照中，开启后公开用例已暴露的错误
+    指准数从 10 降到 5、耗时约翻倍，因此默认关闭；设为 1 开启，用于后续逐项对照。"""
+    return os.environ.get('LABGUIDE_TUTOR_ENRICHED','0')=='1'
+
+
+def compact_run(row,cases=None):
     report=row['result'] or {}
-    return {'run_id':str(row['id']),'status':row['status'],'outcome':row['outcome'],'error_code':row['error_code'],
+    insights={'rule_insights':run_insights(report,cases)} if cases is not None and row['status']=='finished' else {}
+    inputs={case['name']:describe_input(case['input_file']) for case in cases or []} if enriched() else {}
+    probes=[{'input':describe_input(item['input_file']),'stdout':item['stdout'].replace('\n','↵') or '（无输出）',
+             'exit_code':item['exit_code'],'timed_out':item['timed_out']} for item in report.get('probes') or []]
+    if probes:
+        insights['probes']=probes
+        insights['probes_note']='公开用例全部通过后，用自动构造的额外输入实际运行的结果；没有期望输出，需按题目要求自己推算。'
+    return {**insights,'toolchain':(report.get('compile') or {}).get('toolchain'),'run_id':str(row['id']),'status':row['status'],'outcome':row['outcome'],'error_code':row['error_code'],
         'compile_stderr_excerpt':report.get('compile',{}).get('stderr','')[:2000],
         'tests':[{'name':item['name'],'passed':item['passed'],'exit_code':item['exit_code'],
                   'stdout_excerpt':item['stdout'][:500],'stderr_excerpt':item['stderr'][:300],
                   'expected_stdout':item['expected_stdout'][:500],'timed_out':item['timed_out'],
-                  'output_truncated':item['output_truncated']} for item in report.get('tests',[])[:8]],
+                  'output_truncated':item['output_truncated'],
+                  **({'input':inputs[item['name']]} if item['name'] in inputs else {})} for item in report.get('tests',[])[:8]],
         'note':'stdout/stderr 是有限片段，不是完整输出。'}
 
 
@@ -66,6 +86,7 @@ def prepare(state):
     session_id=UUID(turn['session_id'])
     quick=state.get('quick',False)
     tutor=state.get('tutor',False)
+    auto=tutor and turn.get('origin')=='auto_review'
     declaration=turn.get('project_context')
     with app_engine().connect() as connection:
         scope=owned_session(connection,session_id,owner)
@@ -83,7 +104,7 @@ def prepare(state):
         evidence=connection.execute(select(runs).where(runs.c.id==UUID(basis['public_execution']['id']))
             ).mappings().one() if basis['public_execution'] else None
         verified=basis['independent_verification_passed']
-        previous=connection.execute(select(turns.c.id,turns.c.workspace_version_id,turns.c.message,
+        previous=connection.execute(select(turns.c.id,turns.c.workspace_version_id,turns.c.message,turns.c.origin,turns.c.created_at,
             turns.c.hint_level,turns.c.result,turns.c.project_context).where(
             turns.c.session_id==UUID(turn['session_id']),turns.c.status=='finished',
             turns.c.id!=UUID(turn['id']))
@@ -110,7 +131,7 @@ hint必须引用实际章节id；clarification可无引用。不要用Markdown�
         ).replace('说明不确定或调用测试', '说明不确定，必要时建议学生先运行代码')
         system+='先直接回答问题，给出一个可操作的下一步。通常用两到四句，避免重复题目和背景。'
     context={'student_request':turn['message'],'hint_level':turn['hint_level'],'code':code,
-             'task':snapshot['statement'],'project_context':basis,'sources':sources,'public_execution':compact_run(evidence) if evidence else None,
+             'task':snapshot['statement'],'project_context':basis,'sources':sources,'public_execution':compact_run(evidence,snapshot['public_tests']) if evidence else None,
              'independent_verification_passed':verified,'previous_hints':history,
              'student_notes_and_corrections':jsonable_encoder([dict(note) for note in notes]),
              'memory_rule':'这些是学生自述和纠正，不是已证实的能力标签。纠正优先于被纠正的旧记录。'}
@@ -123,19 +144,32 @@ hint必须引用实际章节id；clarification可无引用。不要用Markdown�
         context['sources']=model_sources(sources)
         context['course']={'name':snapshot.get('course'),'concepts':snapshot.get('concepts',[]),
             'chapters':chapters,'examples':snapshot['public_tests'][:5]}
+        if enriched():
+            context['course']['examples']=annotate_tests(snapshot['public_tests'][:5])
+            brief=exercise_brief.ensure(app_engine(),owner,snapshot,turn.get('allowed_providers',['nvidia']))
+            if brief: context['exercise_brief']=brief
+            with app_engine().connect() as connection:
+                context['learner_trace']=learner_trace(connection,session_id,UUID(turn['workspace_version_id']),
+                    [dict(item) for item in previous],snapshot['public_tests'],turn.get('origin','question'))
         context['conversation']=[{
-            'student':item['message'],'tutor':(item['result'] or {}).get('message'),
+            'student':None if item['origin']=='auto_review' else item['message'],
+            'auto_review':item['origin']=='auto_review','tutor':(item['result'] or {}).get('message'),
             'learning':(item['result'] or {}).get('learning'),
             'workspace_version_id':str(item['workspace_version_id']),
             'is_current_version':str(item['workspace_version_id'])==turn['workspace_version_id'],
         } for item in reversed(previous)]
         context.pop('previous_hints')
-        system=TUTOR_SYSTEM
+        if auto:
+            # 学生没有提问：由辅导老师根据题目、代码和运行证据自己找出最关键的问题。
+            context['student_request']=None
+            context['review_request']=AUTO_REVIEW
+        system=tutor_system(enriched())
     messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(context,ensure_ascii=False)}]
     pending=[]
     trace=[{'action':'project_context','basis':basis},
-        {'action':'retrieve','method':retrieval_method,'source_ids':[item['id'] for item in sources]}]
-    if tutor and needs_execution(turn['message']) and (not evidence or evidence['status']!='finished'):
+        {'action':'retrieve','method':retrieval_method,'source_ids':[item['id'] for item in sources]},
+        *([{'action':'exercise_brief','available':'exercise_brief' in context}] if tutor and enriched() else [])]
+    if tutor and (auto or needs_execution(turn['message'])) and (not evidence or evidence['status']!='finished'):
         pending=[{'id':'course-test-'+turn['id'],'type':'function',
             'function':{'name':'run_public_tests','arguments':'{}'}}]
         messages.append({'role':'assistant','content':None,'tool_calls':pending})
@@ -143,8 +177,9 @@ hint必须引用实际章节id；clarification可无引用。不要用Markdown�
     return {'messages':messages,
             'sources':sources,'verified':verified,'public_passed':bool(evidence and evidence['status']=='finished' and evidence['outcome']=='passed'),
             'observed':bool(evidence and evidence['status']=='finished'),
+            'probes':len(((evidence or {}).get('result') or {}).get('probes') or []),
             'last_question':next((((item['result'] or {}).get('learning') or {}).get('next_question','') for item in previous),''),
-            'calls':0,'repairs':0,'needs_repair':False,'pending_tools':pending,'trace':trace}
+            'auto':auto,'calls':0,'repairs':0,'needs_repair':False,'pending_tools':pending,'trace':trace}
 
 
 def can_repair(state):
@@ -156,7 +191,7 @@ def repair(state,message,result,trace,code):
         {'role':'user','content':repair_message(code,state['sources'])}],
         'calls':state['calls']+1,'repairs':state.get('repairs',0)+1,
         'needs_repair':True,'pending_tools':[],'result':None,'tool_provider':result['provider'],
-        'trace':trace+[{'action':'answer_check','reason':code}]}
+        'trace':trace+[{'action':'answer_check','reason':code,'excerpt':(result['content'] or '')[:300]}]}
 
 
 def decide(state):
@@ -165,11 +200,12 @@ def decide(state):
     quick=state.get('quick',False)
     tutor=state.get('tutor',False)
     tools=TOOLS if tutor or not quick else None
-    if tutor and (state.get('needs_repair') or state['calls']>=2):
+    # 自动检查在证据齐全后只请求一次模型，不再检索或调用工具，以缩短等待。
+    if tutor and (state.get('needs_repair') or state['calls']>=2 or state.get('auto')):
         tools=None
     result=call_model(UUID(turn['owner_id']),state['messages'],tools=tools,quick=quick,
         request_id=uuid5(UUID(turn['id']),f"model-{state['calls']}"),
-        max_tokens=1536 if tutor else 768 if quick else 4096,
+        max_tokens=1024 if state.get('auto') else 1536 if tutor else 768 if quick else 4096,
         allowed_providers=[state['tool_provider']] if state.get('tool_provider') else turn.get('allowed_providers',['nvidia']))
     if tools is None and result['tool_calls']:
         raise ModelError('model_invalid_response')
@@ -187,8 +223,19 @@ def decide(state):
                 'hint_boundary_exceeded','hint_unverified_completion'}
             if tutor and error.code in recoverable and can_repair(state):
                 return repair(state,message,result,trace,error.code)
-            error.trace=trace+[{'action':'answer_check','reason':error.code}]
-            raise
+            if tutor and error.code=='hint_unverified_completion':
+                # 修正后仍宣称完成：换成确定性的说明，学生不会只看到一条错误。
+                answer=completion_fallback(state.get('public_passed',False),state.get('probes',0))
+                trace.append({'action':'answer_check','reason':'replaced_unverified_completion',
+                    'excerpt':(result['content'] or '')[:300]})
+            elif tutor and error.code=='hint_missing_citation':
+                # 修正后仍缺少课程引用：其余检查都已通过，降级为不需要引用的澄清，而不是让学生看到失败。
+                answer={**parse_hint(result['content'],state['sources'],turn['hint_level'],state['verified'],
+                    require_citations=False,public_passed=state.get('public_passed',False)),'kind':'clarification'}
+                trace.append({'action':'answer_check','reason':'accepted_without_citation'})
+            else:
+                error.trace=trace+[{'action':'answer_check','reason':error.code,'excerpt':(result['content'] or '')[:300]}]
+                raise
         if tutor:
             # 逐字重复上一轮检查问题时修正一次；额度用完则接受原回答，不让学生收到失败。
             if repeats_question(answer,state.get('last_question')) and can_repair(state):
@@ -241,7 +288,13 @@ def execute_tools(state):
                             runs.c.kind=='public',runs.c.status=='finished')
                             .order_by(runs.c.created_at.desc()).limit(1)).mappings().one_or_none()
                 if run is None:
-                    response=submit(UUID(turn['session_id']),SubmitRun(workspace_version_id=turn['workspace_version_id']),
+                    # 沿用学生最近一次公开运行选择的工具链，避免换了编译器却得出不同结论。
+                    with app_engine().connect() as connection:
+                        toolchain_id=connection.execute(select(runs.c.toolchain_id).where(
+                            runs.c.session_id==UUID(turn['session_id']),runs.c.kind=='public')
+                            .order_by(runs.c.created_at.desc()).limit(1)).scalar_one_or_none()
+                    response=submit(UUID(turn['session_id']),SubmitRun(workspace_version_id=turn['workspace_version_id'],
+                        toolchain_id=toolchain_id),
                         uuid5(UUID(turn['id']),'public-run'),UUID(turn['owner_id']),'public')
                     run_id=UUID(json.loads(response.body)['id'])
                     with app_engine().begin() as connection:
@@ -252,7 +305,9 @@ def execute_tools(state):
                         interrupt({'run_id':str(run_id)})
                     with app_engine().connect() as connection:
                         run=connection.execute(select(runs).where(runs.c.id==run_id)).mappings().one()
-                result=compact_run(run)
+                with app_engine().connect() as connection:
+                    cases=exercise_snapshot(connection,run['exercise_id'],run['exercise_version'])['public_tests']
+                result=compact_run(run,cases)
                 public_passed=public_passed or (run['status']=='finished' and run['outcome']=='passed')
                 observed=observed or run['status']=='finished'
             else:

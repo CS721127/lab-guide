@@ -61,6 +61,10 @@ export default function CodeEditor(props: Props) {
       readOnlyMessage: { value: latest.current.readOnlyMessage ?? '当前不可编辑。' },
       ariaLabel: 'C 代码编辑器 main.c', fontSize: 14, tabSize: 4,
       minimap: { enabled: false }, padding: { top: 12 }, scrollBeyondLastLine: false,
+      // 代码不需要滚动时，让滚轮继续滚动整个页面，避免手机和小窗口里“卡”在编辑器上。
+      scrollbar: { alwaysConsumeMouseWheel: false },
+      // 窄屏自动换行，不需要左右滑动查看长行。
+      wordWrap: window.matchMedia('(max-width: 640px)').matches ? 'on' : 'off',
       wordBasedSuggestions: 'currentDocument', quickSuggestionsDelay: 100,
     });
     instance.current = view;

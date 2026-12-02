@@ -11,6 +11,8 @@ from sqlalchemy import func, insert, select, update, text
 from labguide_api.database import app_engine
 from labguide_api.errors import APIError
 from labguide_api.learning import Owner, IntentKey, owned_session, exercise_snapshot, perform_intent, intent_lock_id
+from labguide_api.run_insights import analyze
+from labguide_api import toolchains
 from labguide_api.tables import execution_runs as runs, sessions, workspace_versions
 
 router = APIRouter(tags=["execution"])
@@ -20,13 +22,15 @@ TERMINAL = ("finished", "failed", "cancelled")
 class SubmitRun(BaseModel):
     model_config = ConfigDict(extra="forbid")
     workspace_version_id: UUID
+    # 公开运行可选择工具链；独立验收始终使用默认工具链。
+    toolchain_id: str | None = None
 
 
 def run_view(row, current_id):
     result = jsonable_encoder({key: row[key] for key in (
         "id", "session_id", "workspace_version_id", "code_sha256", "exercise_id", "exercise_version",
         "suite_version", "kind", "status", "outcome", "attempt", "cancel_requested", "result",
-        "error_code", "created_at", "started_at", "finished_at",
+        "error_code", "created_at", "started_at", "finished_at", "toolchain_id",
     )} | {"is_current": row["workspace_version_id"] == current_id})
     if row["kind"] == "verification" and row["result"] is not None:
         infrastructure = row["outcome"] == "infrastructure_error"
@@ -34,6 +38,16 @@ def run_view(row, current_id):
             "summary": "执行服务不可用，本次未得出验收结论。" if infrastructure else
             "当前版本通过独立验收。" if row["outcome"] == "passed" else "当前版本未通过独立验收。"}
     return result
+
+
+def with_insights(connection, view, row, cache):
+    """公开运行附上规则诊断；在读取时计算，规则改进后旧记录也能受益。"""
+    if row["kind"] == "public" and row["status"] == "finished" and row["result"]:
+        key = (row["exercise_id"], row["exercise_version"])
+        if key not in cache:
+            cache[key] = exercise_snapshot(connection, *key)["public_tests"]
+        view["insights"] = analyze(row["result"], cache[key])
+    return view
 
 
 def owned_run(connection, identifier, owner, *, lock=False):
@@ -50,6 +64,14 @@ def owned_run(connection, identifier, owner, *, lock=False):
 def submit(session_id, body, key, owner, kind):
     with app_engine().connect() as connection:
         owned_session(connection, session_id, owner)
+    toolchain_id = body.toolchain_id if kind == "public" else None
+    if toolchain_id is not None:
+        try:
+            chosen = toolchains.get(toolchain_id)
+        except toolchains.ToolchainError:
+            raise APIError(422, "toolchain_unknown", "Choose a configured toolchain.") from None
+        if not toolchains.image_present(chosen["image"]):
+            raise APIError(422, "toolchain_unavailable", "This toolchain image is not installed locally.")
 
     def create(connection):
         connection.execute(text("SELECT pg_advisory_xact_lock(:key)"),
@@ -74,7 +96,7 @@ def submit(session_id, body, key, owner, kind):
         row = connection.execute(insert(runs).values(
             id=uuid4(), session_id=session_id, workspace_version_id=body.workspace_version_id,
             code_sha256=workspace["code_sha256"], exercise_id=session["exercise_id"],
-            exercise_version=session["exercise_version"], kind=kind,
+            exercise_version=session["exercise_version"], kind=kind, toolchain_id=toolchain_id,
             suite_version=exercise["public_test_suite"] if kind == "public" else f"{session['exercise_id']}-verify-v1",
         ).returning(runs)).mappings().one()
         return run_view(row, body.workspace_version_id)
@@ -100,7 +122,7 @@ def get_run(run_id: UUID, response: Response, owner: Owner):
     with app_engine().connect() as connection:
         row = owned_run(connection, run_id, owner)
         session = owned_session(connection, row["session_id"], owner)
-        return run_view(row, session["current_workspace_version_id"])
+        return with_insights(connection, run_view(row, session["current_workspace_version_id"]), row, {})
 
 
 @router.get("/sessions/{session_id}/runs")
@@ -117,7 +139,9 @@ def list_runs(session_id: UUID, response: Response, owner: Owner,
             from sqlalchemy import tuple_
             query = query.where(tuple_(runs.c.created_at, runs.c.id) < (cursor["created_at"], cursor["id"]))
         rows = connection.execute(query.order_by(runs.c.created_at.desc(), runs.c.id.desc()).limit(limit + 1)).mappings().all()
-        return {"items": [run_view(row, session["current_workspace_version_id"]) for row in rows[:limit]],
+        cache = {}
+        return {"items": [with_insights(connection, run_view(row, session["current_workspace_version_id"]), row, cache)
+                          for row in rows[:limit]],
                 "next_cursor": str(rows[limit - 1]["id"]) if len(rows) > limit else None}
 
 

@@ -1,4 +1,5 @@
 """执行链使用真实数据库；所有记录属于随机测试身份。"""
+import pytest
 from uuid import uuid4
 
 from test_learning import learner, start, request, course
@@ -131,3 +132,36 @@ def test_owner_limit_holds_across_concurrent_sessions(learner):
                 headers={'Idempotency-Key':str(uuid4())},json={'workspace_version_id':item['workspace']['id']}) for item in learning_sessions])
     responses=asyncio.run(send())
     assert sorted(item.status_code for item in responses)==[202,202,202,429]
+
+
+def test_public_run_records_chosen_toolchain_and_verification_uses_default(learner):
+    from labguide_api import toolchains
+    session = start()
+    workspace = session["workspace"]["id"]
+    unknown = request("POST", f"/sessions/{session['id']}/runs", json={"workspace_version_id": workspace, "toolchain_id": "nope"})
+    assert unknown.status_code == 422 and unknown.json()["error"]["code"] == "toolchain_unknown"
+    if not toolchains.image_present(toolchains.get("gcc16-c99")["image"]):
+        pytest.skip("本机没有 GCC 16.2 镜像")
+    chosen = request("POST", f"/sessions/{session['id']}/runs", json={"workspace_version_id": workspace, "toolchain_id": "gcc16-c99"})
+    assert chosen.status_code == 202, chosen.text
+    assert chosen.json()["toolchain_id"] == "gcc16-c99"
+    verify = request("POST", f"/sessions/{session['id']}/verify", json={"workspace_version_id": workspace, "toolchain_id": "gcc16-c99"})
+    assert verify.status_code == 202, verify.text
+    assert verify.json()["toolchain_id"] is None
+    capabilities = request("GET", "/runtime/capabilities").json()
+    assert any(item["id"] == "gcc16-c99" and item["available"] for item in capabilities["toolchains"])
+
+
+def test_probe_observations_are_attached_and_flagged(learner):
+    from labguide_api.run_store import attach_probes, claim_run, finalize_run
+    session = start()
+    run = request("POST", f"/sessions/{session['id']}/runs", json={"workspace_version_id": session["workspace"]["id"]}).json()
+    claimed = claim_run()
+    assert finalize_run(claimed, "passed", {"compile": {"exit_code": 0, "stderr": ""}, "probes_pending": True, "tests": [
+        {"name": "empty_file", "passed": True, "exit_code": 0, "stdout": "lines=0\n", "stderr": "",
+         "expected_stdout": "lines=0\n", "timed_out": False, "output_truncated": False}]})
+    assert attach_probes(claimed["id"], [{"name": "probe_1", "input_file": "a\n\nb", "stdout": "", "stderr": "",
+                                          "exit_code": 139, "timed_out": False, "output_truncated": False}])
+    viewed = request("GET", f"/runs/{run['id']}").json()
+    assert "probes_pending" not in viewed["result"] and viewed["result"]["probes"][0]["exit_code"] == 139
+    assert viewed["insights"][0]["code"] == "probe_signal"

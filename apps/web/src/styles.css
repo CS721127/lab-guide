@@ -205,6 +205,7 @@ summary:hover{color:#171717}
 .conflict{padding:10px;background:#fff6e4;overflow:auto;max-height:40%}
 
 .suggestion { font-size: 12px; }
+.feed-empty { margin: auto 0; text-align: center; }
 .conversation-turn{padding:4px 0 18px}
 .user-message{margin:0 0 12px auto;background:#f1f1f1;max-width:90%;width:fit-content;border-radius:14px;padding:8px 12px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .assistant-content>p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:0 0 8px}
@@ -231,7 +232,7 @@ summary:hover{color:#171717}
 .hint-feedback select{max-width:100%;padding:6px}
 
 .account-panel{position:relative;flex-shrink:0}
-.account-panel>summary{list-style:none;background:#f2f2f2;padding:7px 12px;border-radius:20px;font-size:11px;max-width:190px;overflow-wrap:anywhere}
+.account-panel>summary{list-style:none;background:#f2f2f2;padding:7px 12px;border-radius:20px;font-size:11px;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .account-menu{position:absolute;top:42px;right:0;width:min(340px,calc(100vw - 32px));padding:20px;background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 32px #00000014;z-index:20}
 .account-menu label{display:block}
 .account-menu input{display:block;width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;margin:5px 0 12px}
@@ -277,7 +278,7 @@ summary:hover{color:#171717}
   .topbar { height: 59px; padding: 0 12px; gap: 8px; }
   .topbar-title { gap: 4px; }
   .topbar-title h1 { font-size: 14px; }
-  .account-panel > summary { max-width: 94px; font-size: 10px; }
+  .account-panel > summary { max-width: 110px; font-size: 10px; }
   .study-main main { padding: 0 10px 16px; }
   .workbench { margin-top: 10px; }
   .history-grid { grid-template-columns: 1fr; }
@@ -318,3 +319,15 @@ summary:hover{color:#171717}
 .hint-error button { min-height: 28px; padding: 3px 8px; font-size: 11px; }
 .learning-question { border-left: 3px solid #a4b8af; padding: 8px 12px; margin: 12px 0; background: #f6f9f7; border-radius: 0 6px 6px 0; }
 .hypothesis-note { display: inline-block; font-size: 13px; color: #6b5a2e; background: #fbf5e6; border: 1px solid #eadcb4; border-radius: 6px; padding: 2px 8px; margin: 0 0 8px; }
+
+.run-insights { margin: 8px 0 10px; padding: 8px 10px; border-radius: 8px; background: #fbf5e6; border: 1px solid #eadcb4; font-size: 12px; }
+.run-insights strong { display: block; margin-bottom: 4px; color: #6b5a2e; }
+.run-insights ul { margin: 0; padding-left: 18px; }
+.run-insights li + li { margin-top: 4px; }
+.auto-review-label { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.review-button { margin-left: auto; min-height: 28px; padding: 3px 10px; font-size: 12px; }
+.composer-toolbar .review-button + .send-button { margin-left: 0; }
+.toolchain-tag { font-weight: 400; color: var(--muted); font-size: 12px; }
+.toolchain-picker { min-width: 132px; max-width: 180px; }
+.probe-results { margin-top: 8px; font-size: 12px; }
+.probe-results .case-output { margin-top: 6px; }

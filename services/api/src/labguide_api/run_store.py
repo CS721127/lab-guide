@@ -97,3 +97,17 @@ def finalize_run(run, outcome, result=None, error_code=None):
                 {'run_id':str(row['id']),'kind':row['kind'],'outcome':None if cancelled else outcome,
                  'cancelled':cancelled,'code_sha256':row['code_sha256']},'run:'+str(row['id']))
         return accepted is not None
+
+
+def attach_probes(run_id, observations):
+    """探测在公开运行完成之后进行；把实际表现并入该次运行的结果，并去掉“正在探测”标记。"""
+    with app_engine().begin() as connection:
+        result = connection.execute(select(runs.c.result).where(runs.c.id == run_id, runs.c.status == "finished")
+                                    .with_for_update()).scalar_one_or_none()
+        if result is None:
+            return False
+        merged = {key: value for key, value in result.items() if key != "probes_pending"}
+        if observations is not None:
+            merged["probes"] = observations
+        connection.execute(update(runs).where(runs.c.id == run_id).values(result=merged))
+        return True

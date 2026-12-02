@@ -73,6 +73,8 @@ export function useLearningActions(sessionId: string | undefined) {
         project_context_conflict: '项目说明已在别处更新，请核对下方保存的说明后重新提问。',
         model_budget_exhausted: '今日模型请求上限已到，代码运行仍可使用。', execution_limit: '排队任务已达上限，请等待。',
         model_not_configured: 'AI 暂不可用。', request_in_progress: '正在处理，请稍后重试。',
+        auto_review_done: '当前版本已经自动检查过，可以直接提问。',
+        toolchain_unavailable: '所选编译器还没有安装，请换一个。', toolchain_unknown: '所选编译器已不在配置中，请重新选择。',
       };
       setError(messages[code] ?? '尚未确认请求结果。再次点击会重试同一次操作。');
       if (error instanceof RequestError && ([401, 403, 404, 409, 422, 429].includes(error.status) || code === 'model_not_configured') && code !== 'request_in_progress') {

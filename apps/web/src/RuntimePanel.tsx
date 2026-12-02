@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { LearningSession, Workspace } from './api';
 import type { useLearningActions } from './useLearningActions';
@@ -54,7 +54,9 @@ function RunResult({ run, version, inputs, onCancel, onAsk }: {
   const compiler = run.result?.compile?.stderr;
   return <article className="result-card">
     <div className="result-heading" role="status">
-      <strong>{version === null ? '旧版' : '第 ' + version + ' 版'}</strong>
+      <strong>{version === null ? '旧版' : '第 ' + version + ' 版'}
+        {run.result?.compile?.toolchain && <span className="toolchain-tag"
+          title={run.result.compile.toolchain.version}> · {run.result.compile.toolchain.label}</span>}</strong>
       <span>{runLabels[run.outcome ?? run.status] ?? '未完成'}</span>
     </div>
     {running && <button onClick={onCancel}>取消</button>}
@@ -63,6 +65,13 @@ function RunResult({ run, version, inputs, onCancel, onAsk }: {
       <summary>编译输出</summary><pre className="prose-text">{compiler}</pre>
     </details>}
     {tests.length > 0 && <p className="quiet">{tests.filter(test => test.passed).length} / {tests.length} 通过</p>}
+    {Boolean(run.insights?.length) && <div className="run-insights" role="note">
+      <strong>可能的问题</strong>
+      <ul>{run.insights!.map((item, index) => <li key={index}>{item.message}
+        {item.code !== 'pattern' && Boolean(item.cases?.length) && <span className="quiet">
+          {' '}（{item.cases!.map(name => caseNames[name] ?? name).join('、')}）</span>}
+      </li>)}</ul>
+    </div>}
     {tests.map(test => {
       const name = caseNames[test.name] ?? test.name;
       return <details key={test.name} className="test-row">
@@ -78,21 +87,32 @@ function RunResult({ run, version, inputs, onCancel, onAsk }: {
         {!test.passed && onAsk && <button type="button" onClick={() => onAsk(name)}>问 AI</button>}
       </details>;
     })}
+    {run.result?.probes_pending && <p className="quiet" role="status">公开用例全部通过，正在用额外输入探测…</p>}
+    {Boolean(run.result?.probes?.length) && <details className="probe-results">
+      <summary>额外探测 · {run.result!.probes!.length} 个输入（没有标准答案，请按题目要求核对输出）</summary>
+      <dl className="case-output">{run.result!.probes!.map(probe => <Fragment key={probe.name}>
+        <dt>输入</dt><dd><pre>{visible(probe.input_file, '（空文件）')}</pre></dd>
+        <dt>输出</dt><dd><pre>{visible(probe.stdout, '（无输出）')}
+          {probe.timed_out ? ' · 超时' : probe.exit_code ? ' · 返回 ' + probe.exit_code : ''}</pre></dd>
+      </Fragment>)}</dl>
+    </details>}
   </article>;
 }
 
 function HintResult({ hint, sessionId, currentId, onRetry }: {
-  hint: Hint; sessionId: string; currentId: string; onRetry: (message: string) => void;
+  hint: Hint; sessionId: string; currentId: string; onRetry: (hint: Hint) => void;
 }) {
   return <div className="conversation-turn">
-    <div className="user-message"><span className="visually-hidden">你的问题：</span>{hint.message}</div>
+    {hint.origin === 'auto_review'
+      ? <p className="auto-review-label">AI 自动检查 · 根据运行结果</p>
+      : <div className="user-message"><span className="visually-hidden">你的问题：</span>{hint.message}</div>}
     <article className="assistant-message"><div className="assistant-content">
       {activeStatuses.includes(hint.status) && <p className="quiet" role="status">
         {hint.status === 'waiting_tool' ? '正在运行代码，核对结果…' : '正在结合课程和你的回答分析…'}
       </p>}
       {hint.error_code && <div className="hint-error">
         <p role="status">{hintErrors[hint.error_code] ?? '这次回复未完成，请重新提问。'}</p>
-        <button type="button" onClick={() => onRetry(hint.message)}>重新提问</button>
+        <button type="button" onClick={() => onRetry(hint)}>{hint.origin === 'auto_review' ? '重新检查' : '重新提问'}</button>
       </div>}
       {hint.result && <>
         {hint.workspace_version_id !== currentId && <p className="quiet">基于旧版代码</p>}
@@ -116,6 +136,16 @@ const consentKey = 'labguide.model-consent.v1';
 function readConsent() {
   try { return localStorage.getItem(consentKey) ?? ''; } catch { return ''; }
 }
+const autoReviewKey = 'labguide.auto-review.v1';
+const toolchainKey = 'labguide.toolchain.v1';
+function readToolchain() {
+  try { return localStorage.getItem(toolchainKey) ?? ''; } catch { return ''; }
+}
+function readAutoReview() {
+  try { return localStorage.getItem(autoReviewKey) !== 'off'; } catch { return true; }
+}
+// 只对刚完成的运行自动检查；打开旧练习时不会因为历史结果消耗额度。
+const AUTO_REVIEW_WINDOW_MS = 120_000;
 
 export default function RuntimePanel({ session, dirty, blocked, canSave, learning, codePane, onSave }: {
   session: LearningSession | null; dirty: boolean; blocked: boolean; canSave: boolean;
@@ -127,6 +157,12 @@ export default function RuntimePanel({ session, dirty, blocked, canSave, learnin
   const [level, setLevel] = useState('conceptual');
   const [contextBlocked, setContextBlocked] = useState(false);
   const [consentPool, setConsentPool] = useState(readConsent);
+  const [autoReview, setAutoReview] = useState(readAutoReview);
+  const [toolchainChoice, setToolchainChoice] = useState(readToolchain);
+  const toolchains = learning.capabilities?.toolchains ?? [];
+  // 记住的选择不可用（未安装或已移除）时回到默认工具链。
+  const toolchain = toolchains.find(item => item.id === toolchainChoice && item.available)
+    ?? toolchains.find(item => item.default);
   const [draftNotice, setDraftNotice] = useState('');
   const questionInput = useRef<HTMLTextAreaElement>(null);
   const feed = useRef<HTMLDivElement>(null);
@@ -146,8 +182,10 @@ export default function RuntimePanel({ session, dirty, blocked, canSave, learnin
   const budgetReached = Boolean(learning.model &&
     (learning.model.daily_used >= learning.model.daily_limit || learning.model.personal_used >= learning.model.personal_limit));
   const synced = Boolean(learning.projectContext && learning.projectContext.workspace.id === current?.id);
-  const canSend = ready && !dirty && synced && !contextBlocked && !activeHint && !budgetReached
-    && consented && Boolean(question.trim());
+  const canAsk = ready && !dirty && synced && !contextBlocked && !activeHint && !budgetReached && consented;
+  const canSend = canAsk && Boolean(question.trim());
+  const askedThisVersion = learning.hints.some(hint => hint.workspace_version_id === current?.id
+    && !(hint.origin === 'auto_review' && hint.status === 'failed'));
 
   const latestHint = learning.hints[0];
   useEffect(() => {
@@ -157,7 +195,9 @@ export default function RuntimePanel({ session, dirty, blocked, canSave, learnin
   async function runCode() {
     if (!session || !current || !canRun) return;
     const version = dirty ? await onSave() : current;
-    if (version) await learning.submit('/sessions/' + session.id + '/runs', { workspace_version_id: version.id });
+    if (version) await learning.submit('/sessions/' + session.id + '/runs', {
+      workspace_version_id: version.id, ...(toolchain ? { toolchain_id: toolchain.id } : {}),
+    });
   }
 
   function askAboutCase(name: string) {
@@ -167,6 +207,31 @@ export default function RuntimePanel({ session, dirty, blocked, canSave, learnin
     else if (draft.length > 2000) setDraftNotice('问题超过 2,000 字。');
     else { setQuestion(draft); setDraftNotice('已加入草稿。'); }
     questionInput.current?.focus();
+  }
+
+  async function requestReview() {
+    if (!canAsk || !session) return;
+    await learning.submit('/sessions/' + session.id + '/agent-turns', {
+      workspace_version_id: session.workspace.id, origin: 'auto_review', hint_level: level,
+      expected_project_context_id: learning.projectContext?.declaration?.id ?? null,
+      allowed_providers: learning.model?.allowed_providers,
+    });
+  }
+
+  // 运行未通过后，AI 主动检查一次（每个代码版本一次），学生不必先想好怎么提问。
+  useEffect(() => {
+    if (!autoReview || !latestRun || latestRun.status !== 'finished' || latestRun.outcome === 'passed') return;
+    if (!canAsk || askedThisVersion) return;
+    const finished = Date.parse(latestRun.finished_at ?? '');
+    if (!finished || Date.now() - finished > AUTO_REVIEW_WINDOW_MS) return;
+    const key = 'labguide.auto-reviewed:' + latestRun.id;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { /* 服务端同样只允许一次。 */ }
+    void requestReview();
+  }, [latestRun?.id, latestRun?.status, canAsk, askedThisVersion, autoReview]);
+
+  function changeAutoReview(checked: boolean) {
+    setAutoReview(checked);
+    try { localStorage.setItem(autoReviewKey, checked ? 'on' : 'off'); } catch { /* 本次页面内仍有效。 */ }
   }
 
   async function sendQuestion() {
@@ -203,6 +268,16 @@ export default function RuntimePanel({ session, dirty, blocked, canSave, learnin
     <div className="pane-bar">
       <h2>结果</h2>
       <div className="pane-actions">
+        {toolchains.length > 1 && <select className="dock-picker toolchain-picker" aria-label="编译器与 C 标准"
+          title={'运行时使用的编译器与 C 标准；独立验收固定使用默认的 ' + (toolchains.find(item => item.default)?.label ?? '')}
+          value={toolchain?.id ?? ''}
+          onChange={event => {
+            setToolchainChoice(event.target.value);
+            try { localStorage.setItem(toolchainKey, event.target.value); } catch { /* 本次页面内仍有效。 */ }
+          }}>
+          {toolchains.map(item => <option key={item.id} value={item.id} disabled={!item.available}>
+            {item.label}{item.available ? '' : '（未安装）'}</option>)}
+        </select>}
         <select className="dock-picker" aria-label="结果位置" value={position}
           onChange={event => setPosition(event.target.value === 'right' ? 'right' : 'below')}>
           <option value="below">下方</option>
@@ -233,14 +308,17 @@ export default function RuntimePanel({ session, dirty, blocked, canSave, learnin
   const chat = <section className="work-pane chat-pane" aria-label="问 AI">
     <div className="pane-bar"><h2>问 AI</h2></div>
     <div className="conversation-feed" ref={feed}>
+      {!session && <p className="quiet feed-empty">开始练习后，可以在这里结合你的代码和运行结果向 AI 提问。</p>}
       {session && !learning.hints.length && !learning.loading &&
-        <button type="button" className="suggestion"
-          onClick={() => { setQuestion('结合我的代码，下一步应该检查哪里？'); questionInput.current?.focus(); }}>
-          下一步应该检查哪里？
+        <button type="button" className="suggestion" disabled={!canAsk} onClick={() => void requestReview()}>
+          让 AI 检查当前代码
         </button>}
       {session && [...learning.hints].reverse().map(hint =>
         <HintResult key={hint.id} hint={hint} sessionId={session.id} currentId={session.workspace.id}
-          onRetry={message => { setQuestion(message); questionInput.current?.focus(); }} />)}
+          onRetry={item => {
+            if (item.origin === 'auto_review') void requestReview();
+            else { setQuestion(item.message); questionInput.current?.focus(); }
+          }} />)}
     </div>
     <div className="composer-area">
       {session && <ProjectContextPanel key={session.id} sessionId={session.id} basis={learning.projectContext}
@@ -261,12 +339,18 @@ export default function RuntimePanel({ session, dirty, blocked, canSave, learnin
             <option value="conceptual">讲清概念</option><option value="location">指出问题位置</option>
             <option value="guided_next_step">带我做下一步</option>
           </select>
+          <button type="button" className="review-button" disabled={!canAsk} onClick={() => void requestReview()}
+            title="不用输入问题，让 AI 根据题目、代码和运行结果找出最需要先解决的问题">AI 检查</button>
           <button className="send-button" aria-label="发送问题" disabled={!canSend}>↑</button>
         </div>
       </form>
       {session && pool && <label className="model-consent">
         <input type="checkbox" checked={consented} onChange={event => changeConsent(event.target.checked)} />
         同意发送问题、已保存代码和相关资料给 AI 服务{consented ? '（本浏览器已记住，可随时取消）' : ''}
+      </label>}
+      {session && pool && consented && <label className="model-consent">
+        <input type="checkbox" checked={autoReview} onChange={event => changeAutoReview(event.target.checked)} />
+        运行未通过时自动请 AI 检查（每个代码版本一次）
       </label>}
       {(sendNote || draftNotice) && <p className="composer-status" role="status">{draftNotice || sendNote}</p>}
     </div>

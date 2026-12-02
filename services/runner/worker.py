@@ -12,6 +12,8 @@ from labguide_api.agent_worker import process_agent_one
 from labguide_api.run_store import source_is_approved
 from labguide_api.package_worker import process_package_one
 from labguide_api.material_index import process_index_one
+from labguide_api import toolchains, probes
+from labguide_api.run_store import attach_probes
 
 logger = logging.getLogger("labguide.worker")
 
@@ -34,6 +36,20 @@ def verification_cases(exercise_id, version):
     return module.cases()
 
 
+def run_probes(run, code, exercise):
+    """公开用例全部通过后，用自动构造的额外输入再运行一次；失败只记日志，不影响已完成的运行。"""
+    cases = probes.generate(exercise["public_tests"])
+    observations = None
+    try:
+        if cases:
+            report = run_code(code, cases, reviewed_only=False, warnings_as_errors=False,
+                              run_id=run["id"], toolchain=toolchains.get(run.get("toolchain_id")))
+            observations = probes.observations(report, cases)
+    except (RunnerError, ValueError, toolchains.ToolchainError) as error:
+        logger.warning("probe_unavailable id=%s code=%s", run["id"], error)
+    attach_probes(run["id"], observations)
+
+
 def process_one():
     run = claim_run()
     if run is None:
@@ -47,11 +63,18 @@ def process_one():
             code, cases, cancelled=lambda: is_cancelled(run),
             reviewed_only=not (local_public_run or source_is_approved(run)),
             warnings_as_errors=not local_public_run, run_id=run["id"],
+            toolchain=toolchains.get(run.get("toolchain_id")),
         )
+        probing = local_public_run and report["outcome"] == "passed"
+        if probing:
+            report["probes_pending"] = True
         accepted = finalize_run(run, report["outcome"], report)
         logger.info("run_finished id=%s accepted=%s outcome=%s", run["id"], accepted, report["outcome"])
+        if accepted and probing:
+            run_probes(run, code, exercise)
     except (RunnerError, ValueError) as error:
-        code = str(error) if isinstance(error, RunnerError) else "workspace_hash_mismatch"
+        code = (str(error) if isinstance(error, (RunnerError, toolchains.ToolchainError))
+                else "workspace_hash_mismatch")
         finalize_run(run, "infrastructure_error", error_code=code)
         logger.warning("run_unavailable id=%s code=%s", run["id"], code)
     except Exception:

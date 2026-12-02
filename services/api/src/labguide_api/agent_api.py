@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Query, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import Column, DateTime, String, Table, Text, Uuid, insert, select, text
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -19,7 +19,7 @@ from labguide_api.project_context import latest_declaration
 router=APIRouter(tags=['agent'])
 turns=Table('agent_turns',metadata,
     Column('id',Uuid,primary_key=True),Column('session_id',Uuid),Column('workspace_version_id',Uuid),
-    Column('message',Text),Column('hint_level',String(32)),Column('status',String(20)),Column('project_context',JSONB),Column('allowed_providers',JSONB),
+    Column('message',Text),Column('origin',String(16)),Column('hint_level',String(32)),Column('status',String(20)),Column('project_context',JSONB),Column('allowed_providers',JSONB),
     Column('attempt_id',Uuid),Column('lease_expires_at',DateTime(timezone=True)),Column('waiting_run_id',Uuid),
     Column('result',JSONB),Column('trace',JSONB),Column('error_code',String(64)),
     Column('created_at',DateTime(timezone=True)),Column('finished_at',DateTime(timezone=True)))
@@ -28,14 +28,27 @@ turns=Table('agent_turns',metadata,
 class RequestHint(BaseModel):
     model_config=ConfigDict(extra='forbid')
     workspace_version_id:UUID
-    message:str=Field(min_length=1,max_length=2000)
+    # auto_review：运行后由界面发起的自动检查，学生无需输入问题。
+    origin:Literal['question','auto_review']='question'
+    message:str=Field('',max_length=2000)
     hint_level:Literal['conceptual','location','guided_next_step']='conceptual'
     expected_project_context_id:UUID|None=None
     allowed_providers:list[Literal['google','nvidia','groq']]=Field(default_factory=lambda:['nvidia'],min_length=1,max_length=3)
 
+    @model_validator(mode='after')
+    def fill_message(self):
+        if self.origin=='auto_review':
+            self.message=AUTO_REVIEW_MESSAGE
+        elif not self.message.strip():
+            raise ValueError('message is required for a question')
+        return self
+
+
+AUTO_REVIEW_MESSAGE='（自动检查）请根据题目要求和最新运行结果，找出我现在最需要先解决的问题。'
+
 
 def turn_view(row,current_id):
-    return jsonable_encoder({key:row[key] for key in ('id','session_id','workspace_version_id','message',
+    return jsonable_encoder({key:row[key] for key in ('id','session_id','workspace_version_id','message','origin',
         'hint_level','status','result','trace','error_code','created_at','finished_at','project_context','allowed_providers')} |
         {'is_current':row['workspace_version_id']==current_id})
 
@@ -73,6 +86,11 @@ def request_hint(session_id:UUID,body:RequestHint,key:IntentKey,owner:Owner):
         active=connection.execute(select(turns.c.id).where(turns.c.session_id==session_id,
             turns.c.status.in_(('queued','running','waiting_tool')))).first()
         if active: raise APIError(409,'hint_in_progress','Wait for the current hint.')
+        if body.origin=='auto_review' and connection.execute(select(turns.c.id).where(turns.c.session_id==session_id,
+                turns.c.workspace_version_id==body.workspace_version_id,turns.c.origin=='auto_review',
+                turns.c.status!='failed')).first():
+            # 同一代码版本只自动检查一次，避免重复运行时反复消耗模型额度。
+            raise APIError(409,'auto_review_done','This code version was already reviewed automatically.')
         if today_usage(connection)>=daily_limit():
             raise APIError(429,'model_budget_exhausted','Daily model request limit reached.')
         row=connection.execute(insert(turns).values(id=uuid4(),session_id=session_id,

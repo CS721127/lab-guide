@@ -31,3 +31,10 @@ def test_repeated_question_ignores_spacing_and_punctuation():
 def test_repair_message_explains_repeated_question():
     text = repair_message("teaching_repeated_question", [{"ref": "S1"}])
     assert "新例子" in text and "S1" in text
+
+
+def test_completion_fallback_points_to_probes_when_they_exist():
+    from labguide_api.tutoring import completion_fallback
+    assert "额外探测" not in completion_fallback(True)["message"]
+    with_probes = completion_fallback(True, probes=8)
+    assert "8 个额外探测" in with_probes["message"] and "额外探测" in with_probes["learning"]["next_question"]
