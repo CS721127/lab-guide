@@ -12,9 +12,9 @@ support.
 ## Decision
 
 Store separately: end-to-end product development turns, the 60-case code/grader
-regression, the B0–B3 hint ablation prototype and real-volunteer trials. The first
-three cannot replace the fourth; the prototype also cannot replace a full-product
-autonomous-tool and multi-turn interaction comparison.
+regression, the B0–B3 hint ablation configurations and real-volunteer trials. The
+first three cannot replace the fourth; the ablation configurations also cannot
+replace a full-product autonomous-tool and multi-turn interaction comparison.
 
 Development 30, validation 10 and test 20 are split by whole exercise family, with
 file hashes frozen. The Python oracle uses an implementation approach different from

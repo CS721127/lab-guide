@@ -17,6 +17,15 @@ def test_tool_budget_is_for_the_whole_turn_and_stops_before_effects(monkeypatch)
 
 
 def test_updated_workspace_is_a_visible_version_conflict_not_an_internal_error(monkeypatch):
+    class NoToolchain:
+        def scalar_one_or_none(self):return None
+    class Connection:
+        def __enter__(self):return self
+        def __exit__(self,*exc):return False
+        def execute(self,*args,**kwargs):return NoToolchain()
+    class Engine:
+        def connect(self):return Connection()
     def changed(*args):raise APIError(409,'workspace_conflict','Changed')
+    monkeypatch.setattr(agent_graph,'app_engine',lambda:Engine())
     monkeypatch.setattr(agent_graph,'submit',changed)
     with pytest.raises(ModelError,match='workspace_changed'):agent_graph.execute_tools(state())

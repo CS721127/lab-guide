@@ -46,7 +46,7 @@ flowchart LR
 | `services/runner` | Workers and the fixed execution protocol | API requests do not wait directly on a compiler |
 | `data/sample_courses` | Self-authored, student-visible exercises, materials and public tests | A fixed version can be reviewed and published |
 | `evals` | Dev/validation/test split, independent verification and failure cases | Reference answers stay out of student retrieval |
-| `evals/run_ablation.py`, `evals/summarize.py` | B0–B3 hint ablation prototype and summary | The prototype is not yet a full multi-turn product comparison |
+| `evals/run_ablation.py`, `evals/summarize.py` | B0–B3 hint ablation configurations and summary | Configurations isolate evidence factors rather than the full multi-turn product |
 | `deploy` | Local launcher, images, migrations, backup and reproduction tools | Every action in one command is auditable and does not touch other projects |
 | `docs/guides` | Instructions you can follow directly | Users need not read development notes to start |
 
@@ -111,9 +111,9 @@ pins the note as it was, and preparation records the exercise/code/public-result
 evidence. See [AI project context](../guides/ai-project-context.md) and the
 [gateway guide](../guides/llm-gateway.md).
 
-Ordinary Mac Docker is not production isolation for arbitrary public code. Only
-reviewed code is executed; Linux/gVisor and public deployment are deferred at the
-user's request.
+Ordinary macOS Docker is not production isolation for arbitrary public code.
+Only reviewed code is executed; Linux/gVisor isolation and public deployment are
+deployment-layer concerns.
 
 ## Feedback and recommendations
 

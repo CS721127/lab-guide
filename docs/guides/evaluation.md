@@ -31,7 +31,7 @@ Do not rerun `dataset_build.py` to overwrite frozen data after a model experimen
 Create a new data version and experiment name, and keep the old manifest and
 results.
 
-## B0–B3 hint ablation prototype
+## B0–B3 hint ablation configurations
 
 | Configuration | What the model receives |
 | --- | --- |
@@ -44,10 +44,10 @@ Each configuration fixes the main model, `temperature=0.3` and one model request
 per trial. The older B0 baseline used 2048 output tokens; a small batch on
 2026-11-03 explicitly used 4096 and must not be merged with the old batch for
 comparison. Hidden cases, reference code and error labels never enter model input.
-The prototype shares one deterministic evidence-preparation path and is **not** a
-full-product experiment of autonomous tool selection, multi-turn learner
-correction or learning gain. A formal system-level task-completion comparison must
-collect complete interactions separately.
+The configurations share one deterministic evidence-preparation path and do **not**
+constitute a full-product experiment of autonomous tool selection, multi-turn
+learner correction or learning gain. A formal system-level task-completion
+comparison collects complete interactions separately.
 
 ```sh
 PYTHONPATH=services/api/src .venv/bin/python evals/run_ablation.py --dry-run

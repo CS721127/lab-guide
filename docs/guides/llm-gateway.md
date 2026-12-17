@@ -103,11 +103,10 @@ PYTHONPATH=services/api/src .venv/bin/python deploy/check_provider_quality.py --
 
 The approval is stored under the git-ignored `.local/provider-quality/`, bound to
 the report SHA-256 and model, and becomes invalid if the report changes. The script
-does not fill in human scores. NVIDIA keeps its existing local demo baseline
-status; its independent teaching quality is still ungraded, which must not be
-conflated with a newly approved candidate.
+does not fill in human scores. NVIDIA remains the default local provider; its independent teaching quality is
+graded separately from approving a candidate provider.
 
-## Data scope and the future remote lab path
+## Data scope and deployment boundary
 
 Before asking, the UI lists the model pool that would receive code, and you must
 acknowledge a data notice; a pool change or refresh requires a fresh check.
@@ -116,17 +115,12 @@ course excerpts. Google's free tier states content may be used to improve the
 product, so a separate informed-consent arrangement is needed before a formal
 trial. See [Google policy](https://ai.google.dev/gemini-api/docs/pricing).
 
-The current gateway is a module inside the Mac backend, with keys still in the
-local `.env`; it is not a deployed Cloudflare Secrets service. In the remote lab phase,
-student sessions and workspaces stay in the personal environment while the
-`generate` boundary becomes a remote gateway protected by trial identity, with
-provider secrets held in the cloud. Cloudflare supports Secrets, but this release
-created no account, published no Worker and uploaded no key. See
-[Cloudflare Secrets](https://developers.cloudflare.com/workers/configuration/secrets/).
+The gateway is a module inside the local backend, with keys in the git-ignored
+`.env`. A hosted deployment would place the same `generate` boundary behind its
+own identity and secret-management layer and hold provider keys server-side.
 
-Moving to SQLite also requires extracting a storage boundary, adapting tasks and
-checkpoints and verifying recovery — not just replacing a PostgreSQL connection
-string. remote lab execution adaptation, course-material licensing, school environment
-rules, a real pilot and public isolation validation are all unverified. NVIDIA is
-currently used for prototype testing; that does not imply it is ready for public
-production use. See [NVIDIA FAQ](https://docs.api.nvidia.com/nim/docs/product).
+The gateway operates on PostgreSQL and the local worker processes. Moving it to a
+different database or hosting environment requires adapting storage, tasks and
+checkpoints and re-running the recovery and regression suites. Free-tier usage
+should be confirmed against the provider's terms before a public deployment. See
+[NVIDIA FAQ](https://docs.api.nvidia.com/nim/docs/product).

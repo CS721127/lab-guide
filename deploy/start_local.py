@@ -17,7 +17,7 @@ def main() -> None:
     npm = shutil.which("npm")
     docker = shutil.which("docker")
     if not python.exists() or not (ROOT / "apps/web/node_modules/vite").exists() or not npm or not docker:
-        raise SystemExit("缺少本地依赖。请先按照 docs/development/local-mac.md 安装依赖并启动 Docker Desktop。")
+        raise SystemExit("缺少本地依赖。请先按照 docs/guides/local-setup.md 安装依赖并启动 Docker Desktop。")
     # Never stop a process just because it occupies a port.
     for port in (8000, 5180):
         with socket.socket() as probe:

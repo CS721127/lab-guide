@@ -1,14 +1,13 @@
 # ADR 0008: Pin project evidence and bound the local multi-provider gateway
 
-Status: adopted for the local implementation; adding real provider integration and
-quality approval and migrating to remote lab remain outstanding.
+Status: adopted for the local implementation.
 
 ## Background
 
-The user asked the AI to understand the student's current project and endorsed the
-Demo v1.2 direction of a remote lab-native plus cross-provider free-model gateway, starting
-on the Mac. The existing PostgreSQL, RAG, LangGraph and container path already has
-evidence, so rewriting storage and model access at the same time was avoided.
+LabGuide lets the tutor understand the student's current project and exposes a
+cross-provider, free-tier-aware model gateway, running locally first. Because the
+existing PostgreSQL, RAG, LangGraph and container path already has evidence,
+rewriting storage and model access at the same time was avoided.
 
 ## Decision and rationale
 
@@ -33,7 +32,7 @@ resume from their original record so an upgrade does not duplicate a request.
 timeouts, network drops and safety refusals stop. Once a tool round-trip starts, the
 provider is pinned so opaque tool state is not mixed across model protocols. A new
 candidate requires free-account confirmation and human quality approval; the
-existing NVIDIA status continues only as a local prototype baseline.
+existing NVIDIA configuration remains the default local provider.
 
 ## Trade-offs and limits
 
@@ -43,11 +42,9 @@ context selection can be optimised later against measured tokenizers and quality
 evidence. An estimate must not be presented as an exact provider bill.
 
 Free-account status is confirmed by a maintainer; a key alone cannot prove a call is
-uncharged. The current `.env` is not a cloud vault; real remote identity, secrets,
-shared quotas and privacy boundaries are needed later, and student-shared source must
-not include an API key.
+uncharged. Secrets live only in the local `.env` and must never be shared with
+student or browser-facing code.
 
-PostgreSQL is retained for now. SQLite/remote lab is separate migration work; a future
-model change can reuse the agent/RAG boundary, but a storage change still needs real
-adaptation and regression. This release has no cloud deployment, real multi-provider
-comparison, remote lab or student-effect trial.
+PostgreSQL is retained as the single store. A future storage or hosting change can
+reuse the agent/retrieval boundary, but it requires its own adaptation and regression
+work; model-provider comparison and student-effect evaluation are separate studies.

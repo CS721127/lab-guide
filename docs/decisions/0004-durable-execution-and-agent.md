@@ -44,5 +44,5 @@ model stand-in waiting, the real compile/test finished in 2.954 seconds. The lat
 verifies separation of duties, not a performance benchmark. See the worker-crash and
 worker-concurrency reports (generated locally).
 
-Ordinary Mac Docker is still used only for reviewed code; Linux/gVisor and public
-execution remain deferred.
+Ordinary macOS Docker is used only for reviewed code. Stronger Linux/gVisor
+isolation and public execution are separate deployment concerns.

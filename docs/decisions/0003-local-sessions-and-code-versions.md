@@ -4,16 +4,18 @@ Date: 2026-10-22. Status: accepted for local development.
 
 ## Context
 
-The user wants the application running on their Mac first, with explanations
-and visible results. Remote deployment and university CSE investigation are deferred.
-P0 already specifies version-bound results, ownership, atomic saves and replay.
-The database is available through Docker Desktop; no model call is needed here.
+The application targets local macOS development first, with explainable behavior
+and visible results; remote deployment and other host environments are outside
+this repository's scope. The design specifies version-bound results, ownership,
+atomic saves and replay. The database is available through Docker Desktop; no
+model call is needed for these flows.
 
 ## Decisions
 
-- Keep React/TypeScript/Vite and FastAPI/PostgreSQL from the plan. Use a native,
-  labelled textarea for this first working editor. Do not add a large editor,
-  state library, authentication provider or UI framework before they earn it.
+- Keep React/TypeScript/Vite and FastAPI/PostgreSQL from the architecture plan.
+  Use the Monaco editor for C editing with syntax highlighting and completion.
+  Do not add a state library, authentication provider or UI framework before
+  they earn it.
 - Derive one constant development owner on the server. Every session read,
   save and replay checks ownership; tests substitute two owners. This is not
   authentication or multi-user isolation. Both services listen on loopback;

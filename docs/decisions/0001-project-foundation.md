@@ -24,8 +24,8 @@ in `docs/guides`. Generated verification reports are written locally under
 ## Alternatives
 
 Separate repositories provide independent releases but add synchronization work
-before any component has an independent consumer. The other empty LabGuide
-folder would conflict with the user's explicit directory choice.
+before any component has an independent consumer. Keeping a second empty folder
+would create ambiguity about the canonical project location.
 
 ## Consequences
 
