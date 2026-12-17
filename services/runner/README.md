@@ -1,6 +1,8 @@
-# 独立执行 worker
+# Independent execution workers
 
-执行链：API 写任务 → worker 领取 → 容器编译与逐例测试 → 校验尝试编号/期限后提交结果。
+The chain is: API writes a task → a worker claims it → a container compiles and
+runs each case → the result is submitted only after the attempt number and lease
+deadline are validated.
 
 ```sh
 PYTHONPATH=services/api/src .venv/bin/python services/runner/worker.py --role execution
@@ -10,10 +12,26 @@ PYTHONPATH=services/api/src .venv/bin/python services/runner/worker.py --role in
 .venv/bin/python -m pytest services/runner/tests -q
 ```
 
-正常使用start_local.py自动启动四个独立角色，慢模型不会阻塞执行。--role all仅用于兼容调试，--once只处理一次；生产调度不依赖单个串行all进程。索引任务带切分版本、租约和显式重试命名空间，旧缓存不会冒充新算法已完成。
+Normally `start_local.py` launches all four independent roles, so a slow model
+never blocks execution. `--role all` exists only for compatibility debugging and
+`--once` processes a single task; production scheduling does not rely on one
+serial `all` process. Index tasks carry a chunker version, a lease and an explicit
+retry namespace, so an old cache cannot masquerade as a completed new algorithm.
 
-编译工具链登记在deploy/toolchains.json（镜像按摘要或本机镜像ID固定，只能选择gcc/clang与C标准），用deploy/add_toolchain.py登记本机已有的编译器镜像；预置审核清单位于deploy/reviewed-sources.json。还可由教师维护者审阅确切题目版本和源码SHA-256后授权。任意修改不会自动继承审批，执行拒绝不被误判为答错。
+Compiler toolchains are registered in `deploy/toolchains.json` (images pinned by
+digest or local image ID, limited to gcc/clang and C standards); register a
+locally available compiler image with `deploy/add_toolchain.py`. The reviewed
+allowlist is `deploy/reviewed-sources.json`. A teacher maintainer may also approve
+an exact exercise version and source SHA-256. Arbitrary edits do not inherit
+approval, and an execution refusal is not treated as a wrong answer.
 
-每个用例使用新容器。容器不挂载 Docker socket、个人目录或密钥，根目录只读、UID65534、无网络、无cap、限制CPU/内存/进程/文件大小，输出各64KiB。宿主只通过固定参数操作 Docker，不执行学生程序。
+Each case runs in a fresh container. No Docker socket, personal directory or key
+is mounted; the root filesystem is read-only, UID is 65534, networking is off,
+capabilities are dropped, CPU/memory/process/file-size are limited, and each output
+stream is capped at 64 KiB. The host operates Docker only through fixed parameters;
+it never executes student code itself.
 
-独立验收文件只由worker读取，持久化时统一收敛为安全结果摘要，不保存隐藏输入/输出到学生接口。普通容器不能代替生产 gVisor 及对外开放的隔离验收。
+Independent verification files are read only by the worker and are collapsed into
+a safe result summary on persistence; hidden inputs and outputs never reach the
+student API. An ordinary container does not replace production gVisor isolation or
+validation for a public code-execution service.

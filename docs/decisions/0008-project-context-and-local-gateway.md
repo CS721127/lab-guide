@@ -1,25 +1,53 @@
-# ADR 0008：固定项目依据与本地多服务商模型边界
+# ADR 0008: Pin project evidence and bound the local multi-provider gateway
 
-状态：已采用本地实现；新增服务商真实联调/质量许可和remote lab迁移待完成。
+Status: adopted for the local implementation; adding real provider integration and
+quality approval and migrating to remote lab remain outstanding.
 
-## 背景
+## Background
 
-用户要求AI理解学生当前项目，并认可Demo v1.2的remote lab-native＋跨服务商免费模型网关路线，先在Mac运行。现有PostgreSQL、RAG、LangGraph与容器链路已有证据，不宜同时重写存储和模型接入。
+The user asked the AI to understand the student's current project and endorsed the
+Demo v1.2 direction of a remote lab-native plus cross-provider free-model gateway, starting
+on the Mac. The existing PostgreSQL, RAG, LangGraph and container path already has
+evidence, so rewriting storage and model access at the same time was avoided.
 
-## 决定与理由
+## Decision and rationale
 
-项目说明复用只追加的学习事件，提示提交时固定自述快照，准备时记录实际题目/代码/公开结果依据。这样能让学生纠正目标，也能解释旧提示为什么和后来状态不同；自述不会覆盖确定性验证。
+Project notes reuse append-only learning events; a submitted hint pins a snapshot of
+the note, and preparation records the actual exercise/code/public-result evidence.
+This lets a student correct their goal and explains why an older hint differs from
+later state; a self-written note never overrides deterministic verification.
 
-Agent只依赖统一generate输出；NVIDIA、Gemini、Groq复用官方兼容HTTP协议和同一可见输出格式。模型不掌管课程权限、命令执行或发布。同步接口与当前独立worker一致，不为了异步示例另建一套调度器。
+The agent depends only on a unified `generate` output; NVIDIA, Gemini and Groq reuse
+official-compatible HTTP protocols and the same visible output shape. The model does
+not control course permissions, command execution or publishing. The synchronous
+interface matches the current independent workers, so a second scheduler was not
+built just for an async example.
 
-gateway_calls保存逻辑请求；model_requests保存每次真实发送并计额。共享事务锁在发送前检查预算、服务商健康和用量，网络等待期间不持有锁。崩溃后未知逻辑请求停止，已有NVIDIA旧检查点请求按原记录恢复，避免升级时重复请求。
+`gateway_calls` stores logical requests; `model_requests` stores each real send and
+charges budget. A shared transaction lock checks budget, provider health and usage
+before sending, without holding the lock during the network wait. After a crash, a
+logical request with unknown outcome stops; existing NVIDIA old-checkpoint requests
+resume from their original record so an upgrade does not duplicate a request.
 
-429/明确服务故障允许最多一次跨家切换；超时/网络断开和安全拒绝停止。工具往返开始后固定供应商，避免不同模型协议状态混用。新候选须免费账户确认与人工评分许可；现有NVIDIA仅延续本地原型基线。
+429 and clear service failures allow at most one switch to another provider;
+timeouts, network drops and safety refusals stop. Once a tool round-trip starts, the
+provider is pinned so opaque tool state is not mixed across model protocols. A new
+candidate requires free-account confirmation and human quality approval; the
+existing NVIDIA status continues only as a local prototype baseline.
 
-## 取舍与限制
+## Trade-offs and limits
 
-本地保守token预留会减少低额度服务商的可用机会，尤其Groq；优先避免不受控请求，后续可按实测tokenizer与质量证据优化上下文选择。不能把估算说成供应商精确账单。
+Conservative local token reservation reduces the usable chances of low-limit
+providers, especially Groq; avoiding uncontrolled requests is prioritised, and
+context selection can be optimised later against measured tokenizers and quality
+evidence. An estimate must not be presented as an exact provider bill.
 
-免费账户状态由维护者核对，Key本身无法证明无计费。当前.env不是云端Vault；未来需真实远程身份、Secrets、共享配额与隐私边界，学生共享源码不包含API Key。
+Free-account status is confirmed by a maintainer; a key alone cannot prove a call is
+uncharged. The current `.env` is not a cloud vault; real remote identity, secrets,
+shared quotas and privacy boundaries are needed later, and student-shared source must
+not include an API key.
 
-PostgreSQL暂时保留。SQLite/remote lab属于独立迁移工作，未来模型变更可复用Agent/RAG边界，存储变更仍需实质适配及回归。本轮没有云部署、真实多供应商对照、remote lab或学生效果试验。
+PostgreSQL is retained for now. SQLite/remote lab is separate migration work; a future
+model change can reuse the agent/RAG boundary, but a storage change still needs real
+adaptation and regression. This release has no cloud deployment, real multi-provider
+comparison, remote lab or student-effect trial.

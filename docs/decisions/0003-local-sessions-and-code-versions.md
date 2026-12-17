@@ -57,8 +57,8 @@ walkthroughs cover restoration, exact bytes, 64 KiB, duplicates, concurrent
 saves, ownership checks, rollback, immutable permissions and course publication.
 Bypassing the stale-version condition makes the concurrent-save test fail.
 Real API interruption produces a pending save; restoring the API permits the
-same intent to save one new version. Screenshots and JSON observations are in
-`docs/development/`.
+same intent to save one new version. Screenshots and JSON observations are kept
+locally and are git-ignored.
 
 No student program is executed by these routes. No AI, independent grading,
 production Linux sandbox, multi-user login, backup or learning-effect claim

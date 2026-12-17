@@ -1,45 +1,85 @@
-# 本地教师维护指南
+# Local teacher / maintainer guide
 
-教师是本机维护者角色。普通注册只创建学生，不能提交角色字段自升权限。2026-11-03用户已明确授权，本机teacher账户已创建，登录信息仅保存在私有文件中。不要再次运行脚本来重置它。
-
-在新环境中需要新建维护账户时，在主目录执行（本机已有账户，不需重复）：
+The teacher role is a local maintainer role. Ordinary sign-up creates only student
+accounts; a client cannot promote itself by submitting a role field. To create a
+maintainer account in a new environment, run from the repository root:
 
 ```sh
 PYTHONPATH=services/api/src .venv/bin/python deploy/create_teacher.py --username teacher
 ```
 
-密码只写入被Git忽略的 `.local/teacher-account.json`，权限0600；自行打开后登录，不要把它放入聊天、截图、公开文档或Git。脚本不会重置已有账户或修改已有账户角色。页面登录后才显示教师管理区。
+The password is written only to the git-ignored `.local/teacher-account.json` with
+mode `0600`. Open it locally to sign in; never put it in chat, screenshots, public
+docs or Git. The script does not reset an existing account or change its role. The
+teacher area appears only after signing in with a teacher account.
 
-登录后点击顶部“教师工具”，再选择“课程发布”“代码审阅”“提示反馈”或“开发实验”。每次只展示一项任务，切换时保留表单内容。课程列表优先展示已有版本；新包从“导入新课程包”展开，回滚从“切换已发布版本（回滚）”展开。
+After signing in, open **Teacher tools** and choose Courses, Source review, Hint
+feedback or Development experiments. One task is shown at a time and form state is
+kept when switching.
 
-## 课程包与发布
+## Course packages and publishing
 
-课程包JSON包含 `course_id`、`title`、`public_snapshot`、`private_cases`、`reference_code`。`public_snapshot`是学生可见的题目、起始代码、资料与公开用例；私有内容放在后两个字段，不能把带teacher可见性标签的材料混入公开资料。
+A course package contains `course_id`, `title`, `public_snapshot`, `private_cases`
+and `reference_code`. `public_snapshot` is the student-visible statement, starter
+code, materials and public cases; private content belongs only in the last two
+fields. Never mix teacher-only material into the public snapshot.
 
-目前支持单文件C17、main.c、输入文件路径参数。公开用例字段为 name/input_file/expected_stdout，私有用例另可定义缺失参数/文件和预期错误。界面导入文件上限4MiB，源码64KiB；这些是运行边界，不要求教师通过复杂排版检查。
+The current scope is a single-file C17 program with `main.c` and a filename
+argument. Public case fields are `name`, `input_file` and `expected_stdout`;
+private cases can also declare missing arguments/files and expected errors. The UI
+caps an import at 4 MiB and source at 64 KiB. These are runtime limits, not a
+strict layout-checking framework.
 
-导入→预览公开与私有内容→人工审阅起始/参考代码→记录审阅→提交后台参考回归→刷新看到真实通过→发布。回归同时执行公开和私有用例。未通过不能发布，重复导入相同内容复用原草稿。
+Workflow: import → preview public and private content → manually review the
+starter and reference code → record the review → submit a background reference
+regression → confirm a real pass → publish. Regression runs both public and
+private cases. An unpublished draft cannot run code; a failed regression cannot be
+published. Re-importing identical content reuses the existing draft.
 
-发布事务才授予起始源码的执行审批。独立审查发现早期实现曾在草稿审阅时写全局审批，可能误授其他课程权限，现已移至发布完成归属和版本冲突检查之后，并有离线回归覆盖。
+Source-execution approval is granted only by the publish transaction, after
+ownership and version-conflict checks. An earlier implementation granted approval
+during draft review and could have leaked permission across courses; that was
+moved and is covered by an offline regression test.
 
-已发布的同一题目版本不可改写，更新用新版本号。回滚只切换新会话默认选择的版本；旧会话仍引用旧快照，不跟着变化。学生目录、检索、模型上下文都不返回参考实现或私有用例。
+Published exercise versions are immutable; updates require a new version number.
+Rollback only changes which version new sessions default to — existing sessions
+keep their old snapshot. Student indexes, retrieval and model context never return
+the reference implementation or private cases.
 
-新包可在public_snapshot中填写concepts数组，允许file_io、eof_handling、error_handling、edge_cases、byte_counting、text_encoding，最多6项。标签随题目版本冻结，用于验收后的共同概念推荐，不是能力评价。旧包无需补空字段；项目旧示例的关联在data/sample_courses/concept_links.json中明确记录，不改写已发布快照。改标签请发布新版本。
+A package may declare a `concepts` array in `public_snapshot` with up to six of:
+`file_io`, `eof_handling`, `error_handling`, `edge_cases`, `byte_counting`,
+`text_encoding`. Tags freeze with the exercise version and drive shared-concept
+recommendations after verification; they are not an ability score. Older packages
+need no new empty field. To change tags, publish a new version.
 
-## 学生源码审阅
+## Student source review
 
-学生给出代码版本UUID后，在管理区读取该版本，确认代码，再勾选并记录审阅。授权绑定题目版本和源码SHA-256；学生之后修改源码必须重新审阅。
+Given a student's code-version UUID, open that version in the admin area, confirm
+the code, then check and record the review. Approval is bound to the exercise
+version and the source SHA-256; any later student edit requires a new review.
 
-教师只能维护自己课程中的源码。系统自带课程的 owner_id=NULL，明确由本机所有teacher维护者共同维护；这个约定不代表学校多租户的任课权限系统。普通学生不能访问教师路由，其他教师的课程不能被接管。
+Teachers can maintain source only in their own courses. Built-in courses have
+`owner_id = NULL` and are jointly maintained by local teacher maintainers; this is
+a local convention, not a school multi-tenant permission system. Students cannot
+reach teacher routes, and one teacher cannot take over another teacher's course.
 
-## 当前验证状态
+## Hint feedback and development experiments
 
-学生账户隔离、学生不能访问教师接口、公开/私有结构边界、草稿不能授予源码权限已验证。2026-11-03真实API→数据库→worker→容器流程已通过导入、公开+私有回归、发布、版本回滚、拒绝覆盖冻结版本，以及教师自有合成会话的源码审批/运行/独立验收/修改后失效。报告见teacher-workflow-2026-11-03.json。实际浏览器已完成1.0.2导入→审阅→回归→发布→索引完成→回滚1.0.0，截图teacher-ui-2026-11-03.png。
+The pending hint-feedback queue contains only learner-submitted reports of an
+unhelpful hint, a bad citation or a misdiagnosis; ordinary learning notes are not
+read. Review the original hint, public citation, course version and code
+fingerprint, then record `confirmed issue`, `not reproduced` or `needs more
+information`. A reply is appended to the learner's history. Original hints and
+feedback are kept; fixing the course still goes through a new-version regression
+and publish.
 
-## 提示反馈与开发实验
+Teachers see feedback only for their own courses; built-in courses are jointly
+maintained. The list does not show account identity, but free text may contain
+information the submitter chose to include, so it is not strictly anonymous.
+Execution summaries count by exercise version and outcome and include development
+sessions and repeated runs — they are not user counts or learning-gain data.
 
-“待复核的提示反馈”只包含学习者主动提交的无效提示、错误引用或误诊报告，不读取普通学习说明。查看原提示、公开引用、课程版本与代码指纹，记录“确认存在问题”“尚未复现”或“需要更多说明”，回复会追加到学习者历史。原提示和反馈保留，修正课程仍走新版本回归发布。
-
-教师只查看自己课程的反馈；系统课程由本机教师共同维护。列表不显示账户身份，但自由文本可能包含提交者主动写入的信息，不能据此宣称严格匿名。执行汇总只按练习版本和结果计次，含开发会话和重复运行，不是人数或学习收益。
-
-“开发实验对照”读取固定B0–B3报告，失败保留在尝试总数内；人工评阅0时，诊断准确率显示“未独立评阅”。它不触发模型、不运行新实验、不读取任意本机路径。刷新可以看到正在写入批次的最新观测。
+The development-experiments panel reads a fixed B0–B3 report summary, keeps
+failures in the denominator, and shows "not independently graded" where human
+grading is absent. It triggers no model request, runs no new experiment and reads
+no arbitrary local path.

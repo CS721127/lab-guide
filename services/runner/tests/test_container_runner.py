@@ -35,7 +35,7 @@ def test_infinite_loop_and_output_flood_are_bounded():
 
 def test_uid_network_root_and_mount_restrictions_are_applied():
     command = ["docker", "run", "--rm", *options("labguide-probe-fixed"), IMAGE, "sh", "-ec",
-        'id -u; test ! -e /var/run/docker.sock; test ! -e /path/to/home; if touch /outside; then exit 1; fi; test "$(wc -l < /proc/net/route)" -eq 1']
+        'id -u; test ! -e /var/run/docker.sock; test ! -e /nonexistent-host-home; if touch /outside; then exit 1; fi; test "$(wc -l < /proc/net/route)" -eq 1']
     result = subprocess.run(command, capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == '65534'

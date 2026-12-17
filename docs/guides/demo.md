@@ -1,14 +1,19 @@
-# 3–5分钟演示脚本
+# 3–5 minute demo script
 
-这是演示脚本，不是已录制视频。真实演示截图在reports目录。
+This is a narration script, not a recorded video.
 
-| 时间 | 操作 | 解释重点 |
+| Time | Action | Point to emphasize |
 | --- | --- | --- |
-| 0:00–0:30 | 打开本地学习页面，说明任务 | 帮助学生根据证据理解代码；Mac受控演示，未公网部署 |
-| 0:30–1:15 | 开始练习，载入审核错误示例，保存、运行 | 每次结果绑定版本与指纹，实际失败例可展开 |
-| 1:15–2:00 | 请求概念提示，打开来源和动作记录 | NVIDIA免费端点、课程版本过滤、引用可检查；不展示隐藏推理 |
-| 2:00–3:00 | 自己修改，经维护者审阅后保存、复验 | 公开通过不等于完成，独立验收只给摘要；新版本需新结论 |
-| 3:00–3:40 | 刷新恢复、查看历史、追加纠正说明 | 代码与观察可恢复，旧结果不覆盖新版，不生成永久能力标签 |
-| 3:40–4:30 | 展示worker崩溃报告、60例数据、真实基线 | 区分功能回归、模型质量与真实学习效果，保留失败和未测项目 |
+| 0:00–0:30 | Open the local learning page and introduce the task | The tool helps learners reason from evidence about their code; this is a controlled local demo, not a public deployment. |
+| 0:30–1:15 | Start the exercise, load a reviewed buggy example, save and run | Every result is bound to a version and a fingerprint; a real failure case can be expanded. |
+| 1:15–2:00 | Ask for a conceptual hint and open the source and action log | Free provider endpoint, course-version filtering and checkable citations; no hidden reasoning is displayed. |
+| 2:00–3:00 | Make your own edit, have a maintainer review it, save and verify again | Passing public tests is not completion; independent verification returns only a summary; a new version needs a new verdict. |
+| 3:00–3:40 | Refresh to restore, view the history and append a correction note | Code and observations restore correctly; an old result never overwrites the new version; no permanent ability labels are produced. |
+| 3:40–4:30 | Show the worker-crash report, the 60-case dataset and a real baseline | Distinguish functional regression, model quality and real learning effect; keep failures and untested items visible. |
 
-教师账户已在11月3日授权创建，API和浏览器导入→回归→发布→索引→回滚已验收。可另展示提示质量反馈、教师回复、共同概念推荐及实验面板；视频尚未录制。演示前确认剩余NVIDIA额度；已有提示可展示，不能把缓存伪称当场新调用。
+A teacher account can be created with the local maintenance script, and the
+API/browser import → regression → publish → index → rollback flow has been
+exercised locally. You may also show hint-quality feedback, teacher replies,
+concept-based recommendations and the experiment panel. No demo video has been
+recorded. Check the remaining provider budget before a demo; cached hints may be
+shown, but must not be presented as fresh live calls.

@@ -1,45 +1,72 @@
-# 从一次点击理解项目
+# Understanding the project from one click
 
-不必先读所有文件。沿一条请求看数据怎么走，更容易理解每层为什么存在。
+You do not need to read every file. Follow one request through the layers to see
+why each exists.
 
-## 保存：页面没有直接操作数据库
+## Save: the page never touches the database directly
 
-`App.tsx`负责布局，`useWorkspace.ts`保留草稿和待确认请求，`api.ts`统一发送请求与账户凭据。`learning.py`检查归属、旧版本指针和请求编号，在同一事务内新增不可变版本、移动当前指针。
+`App.tsx` handles layout, `useWorkspace.ts` keeps the draft and pending requests,
+and `api.ts` sends requests with account credentials. `learning.py` checks
+ownership, the stale version pointer and the request ID, then inserts an immutable
+version and moves the current pointer in one transaction.
 
-这区分了“网络没收到回复”和“数据库没保存”。同一请求重试返回原结果，其他页面已保存则报告冲突，不偷偷覆盖。
+This separates "the network reply was lost" from "the database did not save".
+Retrying the same request returns the original result; if another page already
+saved, a conflict is reported rather than silently overwritten.
 
-## 运行：先排队，后领取
+## Run: queue first, claim later
 
-`execution.py`创建绑定题目、代码和测试版本的记录，立即返回编号。`services/runner/worker.py`独立领取，`run_store.py`维护期限和尝试编号，`container_runner.py`按固定参数在容器编译、逐例运行。
+`execution.py` creates a record bound to the exercise, code and test versions and
+returns an ID immediately. `services/runner/worker.py` claims it independently,
+`run_store.py` manages leases and attempt numbers, and `container_runner.py`
+compiles and runs each case in a fixed-parameter container.
 
-页面不必等待编译，worker崩溃后任务可恢复。旧worker稍后返回，已失效的编号也不能覆盖新结果。
+The page never waits on a compiler. A crashed worker leaves the task recoverable.
+A late result from an expired attempt cannot overwrite an accepted one.
 
-## 提示：给模型证据和限定工具
+## Hint: give the model evidence and limited tools
 
-`agent_api.py`创建回合，`agent_worker.py`推进 `agent_graph.py`。图读取当前代码、允许的课程章节和公开结果，再由NVIDIA选择检索或公开运行。工具未完成时，原生Postgres检查点暂停，等真实结果再恢复。
+`agent_api.py` creates a turn and `agent_worker.py` advances `agent_graph.py`. The
+graph reads the current code, allowed course sections and public results, then
+chooses retrieval or a public run. Native Postgres checkpoints pause the graph
+while a tool runs and resume when the real result arrives.
 
-`retrieval.py`先限定课程版本，再用中文/代码BM25和NVIDIA/pgvector融合。`embeddings.py`只处理公开章节与查询向量，`model_budget.py`统一计数。`hint_guard.py`检查实际来源ID和提示范围；这不能证明语义正确，仍需独立评阅。
+`retrieval.py` first restricts the course version, then fuses Chinese/code BM25
+with NVIDIA/pgvector vectors. `embeddings.py` handles only public sections and
+queries; `model_budget.py` counts usage centrally. `hint_guard.py` checks actual
+source IDs and hint scope; that is not a semantic-correctness proof and still
+needs independent human review.
 
-## 验收、账户与历史
+## Verification, accounts and history
 
-worker独立读取私有grader，学生只看摘要；模型看不到隐藏输入输出。`RuntimePanel.tsx`将结果绑定当前版本，公开通过不等于完成。
+The worker reads the private grader independently and the student sees only a
+summary; hidden inputs and outputs never reach the model. `RuntimePanel.tsx`
+binds results to the current version — a public pass is not completion.
 
-`auth.py`识别学生/教师，每个后端读取都检查归属。`history.py`追加实际观察、自述和纠正。`teacher.py`管理草稿、发布、回滚与源码审阅；`package_worker.py`后台执行参考实现的公开+私有回归。
+`auth.py` identifies student versus teacher and checks ownership on every backend
+read. `history.py` appends real observations, project notes and corrections.
+`teacher.py` manages drafts, publishing, rollback and source review;
+`package_worker.py` runs the reference implementation against public and private
+cases in the background.
 
-数据库结构位于迁移目录，应用账户没有建表权限。管理脚本使用本机凭据；凭据仅在被忽略的 `.local` 和 `.env`。
+The schema lives in the migrations directory and the application account has no
+permission to create tables. Admin scripts use local credentials kept only in the
+ignored `.local` and `.env` files.
 
 ```mermaid
 flowchart LR
-  UI[浏览器] --> API[身份与版本检查]
-  API --> DB[(任务与快照)]
-  DB --> W[独立worker]
-  W --> C[受限容器]
+  UI[Browser] --> API[Identity and version checks]
+  API --> DB[(Tasks and snapshots)]
+  DB --> W[Independent workers]
+  W --> C[Restricted container]
   W --> G[LangGraph]
-  G --> R[公开课程检索]
-  G --> N[NVIDIA]
+  G --> R[Public course retrieval]
+  G --> N[Model provider]
   C --> DB
   G --> DB
   DB --> UI
 ```
 
-过程文档讲本次选择和失败，结构文档讲最终职责，指南讲操作，报告只讲观测。分开记录，便于区分目标和实际结果。
+Process notes describe choices and failures, architecture documents describe final
+responsibilities, guides describe operations, and reports record observations.
+Keeping them separate makes it easier to tell goals apart from measured results.

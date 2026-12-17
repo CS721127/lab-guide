@@ -1,76 +1,138 @@
-# 当前系统结构与阅读路线
+# Current system structure and reading path
 
-更新：2026-11-03。这里描述现有代码结构；后续演进单独记录在 `tasks/roadmap-2026-11-03.md`。
+Updated 2026-11-03. This describes the code as it exists now.
 
-## 从一次操作理解结构
+## Understanding the structure from one operation
 
-当前是模块化单体加四类独立后台worker：一个FastAPI应用集中处理身份、课程、工作区和任务接口；执行、Agent、课程回归、公开索引分别由独立Python进程处理，共用业务模块和PostgreSQL。只有一个辅导Agent，其余均为确定性程序。
+The system is a modular monolith plus four kinds of independent background worker.
+One FastAPI application handles identity, courses, workspaces and task endpoints;
+execution, the agent, course regression and public indexing each run as separate
+Python processes sharing the same business modules and PostgreSQL. There is one
+tutoring agent; everything else is deterministic code.
 
-浏览器把编辑保存为独立版本；API将请求写入数据库，worker调用受限容器编译与测试，结果只属于当时的版本。LangGraph加载适用资料和公开证据，经本地多服务商网关生成分层指导；独立grader只给学生摘要，不把私有输入输出和参考解答提供给提示模型。新增项目背景与网关见[ADR 0008](../decisions/0008-project-context-and-local-gateway.md)。
+The browser saves each edit as an immutable version. The API writes requests to the
+database and a worker invokes a restricted container to compile and test; a result
+belongs only to the version that produced it. LangGraph loads the applicable
+materials and public evidence and generates layered guidance through a local
+multi-provider gateway. An independent grader gives the student only a summary;
+private inputs, outputs and the reference answer are not exposed to the hint model.
+Project context and the gateway are covered in [ADR 0008](../decisions/0008-project-context-and-local-gateway.md).
 
 ```mermaid
 flowchart LR
-  UI[React 学生与教师页面] --> API[FastAPI 身份/权限/版本]
-  API --> DB[(PostgreSQL 业务状态与任务)]
-  DB <--> W[四类独立worker 执行/Agent/回归/索引]
-  W --> A[一个LangGraph辅导Agent]
-  A --> R[课程版本过滤与检索]
-  R <--> V[(pgvector章节与查询缓存)]
-  R --> E[NVIDIA文本向量]
-  A --> N[本地LLM Gateway 预算/健康/去重]
-  N --> NV[NVIDIA 已有本地基线]
-  N -.候选待配置与评阅.-> GG[Google Gemini / Groq]
-  A <--> P[(Postgres原生检查点)]
-  W --> C[固定C17编译/执行容器]
-  W --> G[教师私有回归与独立grader]
+  UI[React student and teacher pages] --> API[FastAPI identity / permissions / versions]
+  API --> DB[(PostgreSQL business state and tasks)]
+  DB <--> W[Four independent workers: execution / agent / regression / index]
+  W --> A[One LangGraph tutoring agent]
+  A --> R[Course-version filtering and retrieval]
+  R <--> V[(pgvector sections and query cache)]
+  R --> E[NVIDIA text embeddings]
+  A --> N[Local LLM gateway: budget / health / deduplication]
+  N --> NV[NVIDIA, the existing local baseline]
+  N -.candidates, pending configuration and review.-> GG[Google Gemini / Groq]
+  A <--> P[(Native Postgres checkpoints)]
+  W --> C[Pinned C17 compile / execute container]
+  W --> G[Teacher private regression and independent grader]
   G --> C
 ```
 
-## 文件夹职责
+## Folder responsibilities
 
-| 位置 | 负责什么 | 为什么单独放 |
+| Location | What it owns | Why it is separate |
 | --- | --- | --- |
-| `apps/web` | 选题、代码、输出、提示、历史和教师界面 | 界面不持有模型密钥和验收答案 |
-| `services/api/src/labguide_api` | 参数、身份、事务、检索和提示接口 | 在服务端检查权限及版本 |
-| `services/api/migrations` | 有序数据库变更 | 避免启动时随意改表 |
-| `services/runner` | worker 与固定执行协议 | API 请求不会直接等待编译进程 |
-| `data/sample_courses` | 自编的学生可见题目、材料与公开测试 | 可以审阅并发布固定版本 |
-| `evals` | 开发/验证/测试划分、独立验收和故障样例 | 参考答案不进入学生检索 |
-| `evals/run_ablation.py`、`evals/summarize.py` | B0–B3提示对照原型与汇总；原始结果在reports | 当前实验实现尚不是完整产品多回合对照 |
-| `deploy` | 本地启动、镜像、迁移、备份和复现工具 | 一条命令的动作可查，不碰其他项目 |
-| `docs/process` | 按时间记录真实动作与结果 | 让读者能跟随开发过程 |
-| `docs/guides` | 可直接照做的手册 | 使用者不用阅读开发日记才能启动 |
-| `docs/reports` | 验证、实验与局限 | 把预期目标和已取得证据区分 |
+| `apps/web` | Exercise, code, output, hints, history and teacher UI | The UI holds no model key and no verification answer |
+| `services/api/src/labguide_api` | Parameters, identity, transactions, retrieval and hint endpoints | Permissions and versions are checked server-side |
+| `services/api/migrations` | Ordered schema changes | Avoids ad-hoc table changes at startup |
+| `services/runner` | Workers and the fixed execution protocol | API requests do not wait directly on a compiler |
+| `data/sample_courses` | Self-authored, student-visible exercises, materials and public tests | A fixed version can be reviewed and published |
+| `evals` | Dev/validation/test split, independent verification and failure cases | Reference answers stay out of student retrieval |
+| `evals/run_ablation.py`, `evals/summarize.py` | B0–B3 hint ablation prototype and summary | The prototype is not yet a full multi-turn product comparison |
+| `deploy` | Local launcher, images, migrations, backup and reproduction tools | Every action in one command is auditable and does not touch other projects |
+| `docs/guides` | Instructions you can follow directly | Users need not read development notes to start |
 
-## 数据和权限边界
+## Data and permission boundaries
 
-- React/TypeScript/Vite只展示允许的内容，不持有NVIDIA密钥、管理员数据库密码或隐藏验收答案。
-- FastAPI识别学生/教师，检查每个会话、代码版本和教师课程包的归属。当前是应用层权限检查，没有宣称使用数据库RLS或学校租户权限体系。
-- PostgreSQL保存不可变课程/代码快照、任务、观察事件、请求重放记录和模型预算；pgvector保存公开章节的向量。LangGraph检查点在同一数据库的agent_state schema。
-- 教师公开快照与私有参考/用例通过字段和路由边界隔离，仍在同一数据库，不是物理分库。学生索引只从已发布公开快照建立。
-- 模型只能调用当前保存版本的公开测试和资料检索，不能指定宿主命令、任意路径、私有验收或数据库操作。独立验收由确定性代码执行。
-- 执行容器不接收模型密钥或数据库凭据，无网络、非root、只读根目录，限制内存/CPU/进程/输出和时间。源码审批绑定课程版本与SHA-256，改动后需要重新审阅。
+- React/TypeScript/Vite show only permitted content and hold no NVIDIA key, admin
+  database password or hidden verification answer.
+- FastAPI distinguishes student from teacher and checks ownership of every session,
+  code version and teacher course package. This is an application-layer check; the
+  project does not claim database RLS or a school tenant permission system.
+- PostgreSQL stores immutable course/code snapshots, tasks, observation events,
+  request-replay records and model budget; pgvector stores vectors of public
+  sections. LangGraph checkpoints live in the `agent_state` schema of the same
+  database.
+- Published snapshots and private references/cases are separated by fields and
+  route boundaries but remain in one database — not a physical split. Student
+  indexes are built only from published public snapshots.
+- The model can call only public tests and material retrieval for the currently
+  saved version; it cannot specify host commands, arbitrary paths, private
+  verification or database operations. Independent verification is deterministic
+  code.
+- Execution containers receive no model key or database credential, have no
+  network, run as non-root with a read-only root filesystem, and are limited in
+  memory/CPU/processes/output/time. Source approval is bound to a course version
+  and SHA-256; a change requires re-review.
 
-## 关键取舍与当前限制
+## Key trade-offs and current limits
 
-先用一个API和Postgres任务表，是为了让事务、重放和恢复容易核对；目前没有Redis/Celery/Kubernetes。一个主Agent配确定性工具，便于定位错误究竟来自模型、资料、代码还是执行服务。
+One API plus a Postgres task tablekeeps transactions, replay and recovery easy to
+audit; there is no Redis/Celery/Kubernetes. One main agent with deterministic tools
+makes it easier to locate whether an error came from the model, materials, code or
+execution service.
 
-四类worker已经分进程；真实执行配合30秒模型替身验证，执行在2.954秒内完成时模型仍在等待。该观测证明调度独立，不是吞吐基准。代码虽位于API包下，Agent实际由worker推进，不是在HTTP请求中等待完整回合。
+The four workers run as separate processes. In a real execution paired with a
+30-second model stand-in wait, the compile/test finished in 2.954 seconds while the
+model was still waiting. That observation proves scheduling independence, not
+throughput. Although the code sits under the API package, the agent is advanced by
+a worker, not inside an HTTP request waiting for a full turn.
 
-BM25处理中文词与代码标识符，NVIDIA语义向量帮助表达不同的查询；排名融合不直接相加不同分数。发布事务自动入索引队列，界面显示进度、失败与显式重试，失败时仍可用关键词。长章正文按6000字符、200字符重叠切分，块和任务都带算法版本，防止升级后混用旧章缓存。
+BM25 handles Chinese terms and code identifiers; NVIDIA semantic vectors help with
+different phrasings, and rank fusion does not naively add incomparable scores.
+Publishing a course transaction queues an index job; the UI shows progress,
+failures and explicit retry, and keyword search still works on failure. Long
+sections are chunked at 6000 characters with 200-character overlap; chunks and jobs
+carry an algorithm version so an upgrade never mixes stale section caches.
 
-用户明确授权提高开发预算后，聊天和向量共用200次/UTC日自设上限。当前实际调用仍是NVIDIA两个已核对免费端点。新增Google/Groq固定官方接口与候选模型，需要免费账户确认和人工质量许可；本轮未配置、未实际联调。学生另限15次/UTC日，本机开发与教师保留200。HTTP整个请求总期限为聊天90秒、向量45秒，持续小块返回也不能无限占用worker。
+After the user explicitly authorised a higher development budget, chat and
+embeddings share a self-imposed cap of 200 requests per UTC day. Actual calls still
+go to two reviewed NVIDIA free endpoints. Google/Groq candidates have fixed
+official endpoints but need free-account confirmation and human quality approval;
+this release configured and integrated neither. Students are capped at 15/day,
+while local development and teachers retain 200. Total HTTP deadlines are 90
+seconds for chat and 45 for embeddings, so a stream of small chunks cannot hold a
+worker indefinitely.
 
-gateway_calls固定逻辑请求，model_requests记录每次真实发送及服务商，provider_health保存冷却/认证停用/观测延迟。429与明确服务故障允许跨家尝试，安全拒绝和未知结果停止；后续工具往返固定原供应商。项目说明使用learning_events追加修订，提交提示时固定自述，准备时记录题目/代码/公开结果依据。详见[项目上下文](../guides/ai-project-context.md)与[网关指南](../guides/llm-gateway.md)。
+`gateway_calls` records logical requests; `model_requests` records each real send
+and its provider; `provider_health` stores cooldown, auth-disable and observed
+latency. 429 and clear service failures allow trying another provider; safety
+refusals and unknown outcomes stop. Tool round-trips stay pinned to one provider.
+Project notes are appended as revisions in `learning_events`; a submitted hint
+pins the note as it was, and preparation records the exercise/code/public-result
+evidence. See [AI project context](../guides/ai-project-context.md) and the
+[gateway guide](../guides/llm-gateway.md).
 
-普通Mac Docker仍不是公网任意代码执行的生产隔离验收。当前仅开放审核代码；Linux/gVisor与公网部署按用户要求暂缓。
+Ordinary Mac Docker is not production isolation for arbitrary public code. Only
+reviewed code is executed; Linux/gVisor and public deployment are deferred at the
+user's request.
 
-2026-11-03已用真实教师登录完成自编课程导入、公开+私有回归、发布、新版本、回滚、冻结版本拒绝覆盖，以及教师自有合成会话的审阅→运行→验收→修改后结论失效。安全报告在 `docs/reports/teacher-workflow-2026-11-03.json`，不代表真实学生学习效果。
+## Feedback and recommendations
 
-## 反馈与推荐
+The frontend uses a top-level entry to separate the learning workspace, learning
+log and teacher tools; the teacher area is further split into courses, source,
+feedback and experiments. Sections keep component state to preserve drafts and
+pending requests, while log pages refresh on entry; permissions remain a backend
+decision. Learning results show the current version first with older evidence
+available on demand. This change touched only presentation and frontend state.
 
-前端现在用顶部入口区分学习工作区、学习记录和教师工具；教师区再按课程、源码、反馈、实验分开。栏目保留组件状态，以维持草稿和待确认请求，记录类页面在进入时刷新；权限仍由后端判断。学习结果优先展示当前版本，旧证据按需展开。此次变动只涉及展示和前端状态，过程见process/2026-11-03-clarity.md。
+A hint-quality report submitted by a student links to the original hint and code
+version. Teachers maintain reports only for their own courses and append replies.
+An ordinary personal learning note does not enter the teacher queue. The teacher
+experiment panel reads a fixed development report summary; failures stay in the
+denominator, the page and CLI share one statistics function, and unreviewed quality
+is reported as unknown.
 
-学生主动提交的提示质量报告关联原提示与代码版本，教师只读维护课程的报告并追加回复。普通个人学习说明不进入教师队列。教师实验面板只读固定开发报告汇总，失败仍在分母内；页面和命令行共用统计函数，未人工评阅的质量保持未知。
-
-exercise_concepts关系表保存人工标签与练习版本。推荐要求当前保存代码通过独立验收，只选择共同概念的已发布题，优先以前未验收过的题，展示关联理由。标签不代表学生能力，也不需要另建图数据库。
+The `exercise_concepts` table stores manual labels per exercise version.
+Recommendations require the current saved code to pass independent verification,
+select only published exercises sharing a concept, prefer ones not previously
+verified, and show the shared-concept reason. A label is not a statement about
+student ability and needs no separate graph database.

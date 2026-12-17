@@ -1,17 +1,36 @@
-# ADR-0007：用人工概念关系推荐练习
+# ADR-0007: Recommend exercises through manual concept relationships
 
-日期：2026-11-03。状态：已采用。
+Date: 2026-11-03. Status: adopted.
 
-## 问题与决定
+## Problem and decision
 
-此前验收后列出所有其他已发布题，理由不足。现在用exercise_concepts关系表连接练习版本和六个允许概念；使用已有Postgres，不另建图数据库，也不请求模型判断掌握度。
+Previously, verification was followed by a list of all other published exercises with
+little justification. Now an `exercise_concepts` relation table links exercise
+versions to six allowed concepts, using the existing PostgreSQL rather than a new
+graph database or a model asked to judge mastery.
 
-新教师包可在public_snapshot中提供concepts，随课程版本冻结；无标签的旧包序列化不增加空字段，避免改写旧快照哈希。项目自编旧课程由明确的concept_links.json补充关联，不修改正文、代码或测试。已有关系不可覆盖，应用只有读取和插入权限，修改标签需要新版本。
+A new teacher package may provide `concepts` in `public_snapshot`, frozen with the
+course version; an untagged old package serialises without an added empty field, so
+old snapshot hashes are not rewritten. Self-authored legacy courses are supplemented
+through an explicit `concept_links.json`, without changing text, code or tests.
+Existing relations cannot be overwritten; the application has read and insert
+permissions only, and changing a tag requires a new version.
 
-只有当前保存代码通过独立验收后，才推荐带共同概念的其他已发布题。按以前未验收过、共同概念较多和稳定题目编号排序。展示共同概念；以前验收过的题标为“再次练习”，不推断学习者已经或尚未掌握。
+Only after the current saved code passes independent verification does the system
+recommend other published exercises that share a concept. Ordering favours exercises
+not previously verified, then more shared concepts, then a stable exercise ID. The
+shared concept is shown; an exercise verified before is marked "practice again". No
+inference is made about whether the learner has or has not mastered a concept.
 
-## 证据与限制
+## Evidence and limits
 
-回归验证旧快照兼容、标签冻结、无共同概念的题不推荐、代码修改后重新要求验收。真实页面已显示行数题与字节题的EOF、文件读取、错误处理关联。这个规则是可解释的课程关联，不是自适应掌握度模型；迁移表现与真实学习成效仍需另测。
+Regression checks cover old-snapshot compatibility, frozen tags, no recommendation
+when there is no shared concept, and re-verification after an edit. The real UI shows
+the EOF, file-reading and error-handling relationships between the line-count and
+byte-count exercises. This rule is an explainable course relationship, not an
+adaptive mastery model; transfer performance and real learning effect need separate
+measurement.
 
-包序列化依据[Pydantic模型序列化文档](https://docs.pydantic.dev/latest/concepts/serialization/#model-serializers)，现有旧课程内容SHA-256保持不变。
+Package serialisation follows the
+[Pydantic serialization documentation](https://docs.pydantic.dev/latest/concepts/serialization/#model-serializers);
+existing course-content SHA-256 values remain unchanged.

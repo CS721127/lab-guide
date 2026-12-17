@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>LabGuide · 学习工作区草图</title>
+  <title>LabGuide · Learning workspace sketch</title>
   <style>
     :root { color-scheme: light; --ink:#1b302e; --muted:#546661; --paper:#f5f5ef;
       --surface:#fff; --line:#d9dfd8; --accent:#245b48; --soft:#eaf1e8; }
@@ -76,38 +76,38 @@
   </style>
 </head>
 <body>
-  <header><div class="brand">Lab<span>Guide</span></div><span class="tag">学习工作区 · P0 草图</span></header>
-  <div class="notice">这是布局草图。示例状态和提示用于说明交互；此页面不执行代码或调用 AI。</div>
+  <header><div class="brand">Lab<span>Guide</span></div><span class="tag">Learning workspace · P0 sketch</span></header>
+  <div class="notice">This is a layout sketch. Sample states and hints illustrate the interaction; this page runs no code and calls no AI.</div>
   <div class="title">
     <p class="eyebrow">INTRODUCTORY C / FILE HANDLING</p>
-    <h1>让每次修改都有依据。</h1>
-    <p class="meta">练习 01 · 统计文件行数 · 先观察，再理解，最后复验</p>
+    <h1>Make every change evidence-based.</h1>
+    <p class="meta">Exercise 01 · Count the lines in a file · Observe first, understand next, verify last</p>
   </div>
   <main>
-    <nav class="mobile-nav" aria-label="选择工作面板">
-      <button type="button" data-panel="task" aria-controls="task" aria-pressed="true">练习</button>
-      <button type="button" data-panel="code" aria-controls="code" aria-pressed="false">代码</button>
-      <button type="button" data-panel="guidance" aria-controls="guidance" aria-pressed="false">提示</button>
+    <nav class="mobile-nav" aria-label="Choose a workspace panel">
+      <button type="button" data-panel="task" aria-controls="task" aria-pressed="true">Task</button>
+      <button type="button" data-panel="code" aria-controls="code" aria-pressed="false">Code</button>
+      <button type="button" data-panel="guidance" aria-controls="guidance" aria-pressed="false">Guidance</button>
     </nav>
     <div class="workspace">
       <section class="panel is-active" id="task" aria-labelledby="task-title">
-        <div class="panel-heading"><h2 id="task-title"><span class="number">1</span>理解任务</h2></div>
+        <div class="panel-heading"><h2 id="task-title"><span class="number">1</span>Understand the task</h2></div>
         <div class="panel-body">
-          <p>读取指定文本文件，输出它的行数。</p>
+          <p>Read the given text file and print the number of lines it contains.</p>
           <pre>./main input.txt
 → lines=2</pre>
-          <h3>需要考虑的情况</h3>
-          <ul><li>空文件有零行。</li><li>最后一行可以没有换行符。</li><li>空白行也算一行。</li><li>文件打开失败时应报错。</li></ul>
-          <h3>相关材料</h3>
-          <p><a href="../../data/sample_courses/c_file_io_001/materials/file_operations.md">C 文件操作</a><br>
-          <a href="../../data/sample_courses/c_file_io_001/materials/eof_handling.md">EOF 与行的边界</a></p>
+          <h3>Cases to consider</h3>
+          <ul><li>An empty file has zero lines.</li><li>The last line may have no newline.</li><li>Blank lines still count as lines.</li><li>A failed file open should report an error.</li></ul>
+          <h3>Related materials</h3>
+          <p><a href="../../data/sample_courses/c_file_io_001/materials/file_operations.md">C file operations</a><br>
+          <a href="../../data/sample_courses/c_file_io_001/materials/eof_handling.md">EOF and line boundaries</a></p>
         </div>
       </section>
       <section class="panel" id="code" aria-labelledby="code-title">
-        <div class="panel-heading"><h2 id="code-title"><span class="number">2</span>编写与修改</h2></div>
+        <div class="panel-heading"><h2 id="code-title"><span class="number">2</span>Write and edit</h2></div>
         <div class="editor">
-          <div class="file">main.c · 起始代码</div>
-          <textarea aria-label="main.c 代码预览" readonly spellcheck="false">#include &lt;stdio.h&gt;
+          <div class="file">main.c · starter code</div>
+          <textarea aria-label="main.c code preview" readonly spellcheck="false">#include &lt;stdio.h&gt;
 
 int main(int argc, char *argv[]) {
     (void)argc;
@@ -116,30 +116,30 @@ int main(int argc, char *argv[]) {
     return 1;
 }</textarea>
         </div>
-        <div class="version">状态示例：当前版本 2 · 尚未验证</div>
-        <div class="actions"><button disabled>运行代码</button><button disabled>获取提示</button><button disabled>验收当前版本</button></div>
+        <div class="version">Sample state: current version 2 · not yet verified</div>
+        <div class="actions"><button disabled>Run code</button><button disabled>Get a hint</button><button disabled>Verify current version</button></div>
       </section>
       <section class="panel" id="guidance" aria-labelledby="guidance-title">
-        <div class="panel-heading"><h2 id="guidance-title"><span class="number">3</span>理解问题</h2></div>
+        <div class="panel-heading"><h2 id="guidance-title"><span class="number">3</span>Understand the problem</h2></div>
         <div class="panel-body">
-          <p class="meta">概念提示的展示示例</p>
-          <div class="hint">一行不一定以换行符结尾。比较 <code>hello</code> 与 <code>hello\n</code>：它们都包含一行。</div>
-          <p class="source">材料依据：EOF 与行的边界 · “换行与最后一段内容” · v1.0.0</p>
-          <h3>接下来可以做什么</h3>
-          <p>用这两种输入观察自己的程序，再决定需要修改哪里。</p>
-          <p class="meta">正式功能将把提示关联到当前代码和真实运行结果。</p>
+          <p class="meta">Example of a conceptual hint</p>
+          <div class="hint">A line does not necessarily end with a newline. Compare <code>hello</code> with <code>hello\n</code>: both contain one line.</div>
+          <p class="source">Material basis: EOF and line boundaries · "newline and the final segment" · v1.0.0</p>
+          <h3>What you could do next</h3>
+          <p>Observe your own program with both inputs, then decide what needs to change.</p>
+          <p class="meta">The real feature will tie hints to the current code and actual run results.</p>
         </div>
       </section>
     </div>
     <section class="results" aria-labelledby="results-title">
-      <div class="results-heading"><h2 id="results-title">运行结果与版本</h2><span class="meta">以下为状态表达示例</span></div>
+      <div class="results-heading"><h2 id="results-title">Run results and versions</h2><span class="meta">The following are state-expression examples</span></div>
       <div class="history">
-        <div><strong>历史版本 1 · 公开测试通过</strong><p>这个结果只属于版本 1，保留供你对照。</p></div>
-        <div><strong>当前版本 2 · 尚未验证</strong><p>代码已经修改，需要重新运行并验收。</p></div>
+        <div><strong>Historical version 1 · public tests passed</strong><p>This result belongs only to version 1 and is kept for comparison.</p></div>
+        <div><strong>Current version 2 · not yet verified</strong><p>The code has changed and needs a new run and verification.</p></div>
       </div>
     </section>
   </main>
-  <footer>公开运行帮助排查；提示帮助理解；独立验收检查当前版本是否满足要求。</footer>
+  <footer>Public runs help diagnose; hints help you understand; independent verification checks whether the current version meets the requirements.</footer>
   <script>
     const buttons = document.querySelectorAll('[data-panel]');
     buttons.forEach(button => button.addEventListener('click', () => {

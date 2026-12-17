@@ -34,3 +34,11 @@ experiments/outputs/
 .DS_Store
 .idea/
 .vscode/
+
+.fieldnotes/
+
+# Generated local verification reports (never published)
+docs/reports/*
+!docs/reports/.gitkeep
+docs/development/*
+!docs/development/.gitkeep

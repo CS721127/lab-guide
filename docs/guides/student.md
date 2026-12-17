@@ -1,10 +1,22 @@
-# LabGuide 学生指南
+# Student guide
 
-打开 [本地工作区](http://127.0.0.1:5180/)。
+Open the [local workspace](http://127.0.0.1:5180/).
 
-1. 点「开始练习」，点「题目」查看要求和课程资料。
-2. 在 **main.c** 中写代码。编辑器支持 C 语法高亮、常用词补全和 ⌘S 保存。
-3. 点「运行」。有修改时会先保存，再编译和测试。展开用例可查看期望和实际输出。
-4. 在「结果」标题栏选择「下方」或「右侧」。拖动分隔线可以调整各区大小。窄屏会自动纵向排列。
-5. 展开失败用例，点「问 AI」可把用例带入问题。AI 会参考题目、当前保存的代码、运行结果和相关资料。也可以在「项目说明」补充目标或卡点。
-6. 「学习记录」可查看保存的版本和结果，也可载入旧代码继续编辑。
+1. Click **Start this exercise**, then **Task** to read the requirements and course
+   materials.
+2. Write code in **main.c**. The editor supports C syntax highlighting, common-word
+   completion and `⌘S` to save.
+3. Click **Run**. If there are unsaved edits, they are saved first, then compiled
+   and tested. Expand a case to see its expected and actual output.
+4. Ask for a hint when stuck; open its source section and action record to see
+   where the guidance comes from.
+5. When you are ready, **Verify the current version** with the independent grader.
+   Passing the public tests is not the same as passing verification.
+6. Refresh to resume: the URL keeps the session, the saved version, prior hints and
+   results, without duplicating jobs.
+
+The session ID in the URL restores your exercise; it is not a login credential.
+The **Learning log** shows observations and lets you load an older version to
+compare, plus an optional **Project context** note where you can describe your
+goal, current work and blocker for the AI. See
+[AI project context](ai-project-context.md) for what is shared.

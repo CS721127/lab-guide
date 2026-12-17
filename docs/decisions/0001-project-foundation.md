@@ -11,15 +11,15 @@ Accepted for the initial implementation.
 ## Context
 
 LabGuide combines a web application, API, execution worker, course content and
-evaluation research. The user selected `/path/to/LabGuide` as the
-main project folder and requires a documented, step-by-step development history.
+evaluation research. A single project folder is used, with a documented,
+step-by-step development history.
 
 ## Decision
 
-Maintain these components in one repository using the directory layout in the
-v1.0 plan. Preserve that plan unchanged under `docs/reference`. Store current
-tasks in `tasks/todo.md`, design decisions in `docs/decisions`, and dated teaching
-and verification records in `docs/development`.
+Maintain these components in one repository using the documented directory layout.
+Design decisions are kept in `docs/decisions`; guides and evaluation material are
+in `docs/guides`. Generated verification reports are written locally under
+`docs/reports/` and are git-ignored.
 
 ## Alternatives
 

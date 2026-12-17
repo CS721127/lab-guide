@@ -1,4 +1,4 @@
-name: 功能验证
+name: Verification
 on:
   push:
     branches: [main]

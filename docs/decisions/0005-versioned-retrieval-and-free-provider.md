@@ -1,25 +1,52 @@
-# ADR-0005：版本化公开检索与免费端点白名单
+# ADR-0005: Version-filtered public retrieval and a free-endpoint allowlist
 
-日期：2026-11-03。状态：本地版本已采用。
+Date: 2026-11-03. Status: adopted for the local version.
 
-## 问题
+## Problem
 
-中文提问与C标识符需要不同于简单英文空格的处理。语义检索依赖外部服务，不能让索引失败阻断基本辅导，也不能把教师私有验收或旧版资料放进学生上下文。用户要求开发仅用NVIDIA免费端点。
+Chinese questions and C identifiers need different handling from simple English
+whitespace. Semantic retrieval depends on an external service; an indexing failure
+must not block basic tutoring, and teacher-private verification or old-version
+material must not enter the student context. The user requires free NVIDIA endpoints
+for development only.
 
-## 决定
+## Decision
 
-先过滤已发布的学生公开课程版本，再做中文字符/二元词与代码标识符BM25、512维NVIDIA向量精确检索，用倒数排名融合合并结果。当前资料量小，不建立近似向量索引或重排服务。
+First filter to published student-visible course versions, then run Chinese
+character/bigram and code-identifier BM25 plus 512-dimensional NVIDIA exact vector
+search, combining results with reciprocal rank fusion. The current material set is
+small, so no approximate vector index or reranking service is built.
 
-发布课程的事务同时创建索引任务。独立index进程处理，界面展示进度和失败；失败仍保留关键词检索。教师显式重试使用新请求命名空间，原失败模型记录保留。
+The transaction that publishes a course also creates an index job. A separate index
+process handles it; the UI shows progress and failure, and keyword search survives a
+failure. An explicit teacher retry uses a new request namespace while the original
+failure record is retained.
 
-资料以章节为界，长正文按6000字符、200字符重叠切分；章节过长时存在跨示例切分的可能，来源保留位置用于核对。块ID包含算法版本、章节位置与内容指纹；索引任务也带算法版本。更换切分算法不会把旧缓存误当成新章节。旧记录不静默删除。
+Sections are the retrieval unit; long bodies are chunked at 6000 characters with
+200-character overlap. Very long sections can split across examples, so source
+positions are retained for checking. A chunk ID carries an algorithm version,
+section position and content fingerprint, and index jobs carry the algorithm
+version too. Changing the chunking algorithm never mistakes an old cache for a new
+section. Old records are not silently deleted.
 
-聊天仅允许minimaxai/minimax-m3.1-flash，向量仅允许nvidia/nemotron-3.5-embed-1b，固定NVIDIA官方接口。白名单保存官方链接和核对日期。未核对模型在发起网络请求前拒绝，不切换付费服务。
+Chat is limited to `minimaxai/minimax-m3.1-flash` and embeddings to
+`nvidia/nemotron-3.5-embed-1b`, both on fixed official NVIDIA endpoints, recorded
+with links and a verification date. An unverified model is rejected before any
+network request; there is no switch to a paid service.
 
-聊天和向量共用200次/UTC日的项目自设预算，网络前先预留，失败也计数。200不是供应商对本账户承诺的额度。整体HTTP期限分别90/45秒，并限制响应大小；持续小块返回不能无限占用worker。
+Chat and embeddings share a self-imposed 200-requests-per-UTC-day project budget,
+reserved before the network call and counted even on failure. 200 is not a quota
+NVIDIA promises for this account. Total HTTP deadlines are 90 and 45 seconds with
+response-size caps, so a stream of small chunks cannot hold a worker indefinitely.
 
-## 代价和验证
+## Trade-offs and verification
 
-外部免费端点仍可能超时、限流或变更，系统不能保证固定可用性。预算和免费白名单是本地约束，不是账单查询。现有中文查询真实检索、索引/重试集成测试和持续小块响应的超时测试提供功能证据；尚不构成检索准确率结论。
+A free external endpoint can still time out, rate-limit or change; the system cannot
+guarantee fixed availability. The budget and free allowlist are local constraints,
+not billing queries. Real Chinese-query retrieval, index/retry integration tests and
+a timeout test for a continuous small-chunk response provide functional evidence;
+they do not establish a retrieval-accuracy conclusion.
 
-依据链接见deploy/nvidia-free-endpoints.json和docs/guides/nvidia.md。正式对照将B1固定为BM25，避免把检索策略变化混入同一实验。
+Reference links are in `deploy/nvidia-free-endpoints.json` and the
+[NVIDIA guide](../guides/nvidia.md). The formal comparison pins B1 to BM25 so a
+change in retrieval strategy is not mixed into one experiment.

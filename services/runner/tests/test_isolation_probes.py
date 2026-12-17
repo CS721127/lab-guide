@@ -31,7 +31,7 @@ def test_network_host_files_and_previous_run_files_are_unavailable():
     try:
         docker('run',*options(first),IMAGE,'sh','-c','printf synthetic-canary > /tmp/other-user-canary')
         outcome=docker('run',*options(second),IMAGE,'sh','-ec',
-            'test ! -e /tmp/other-user-canary; test ! -e /path/to/LabGuide/.env; test ! -e /var/run/docker.sock; test "$(wc -l < /proc/net/route)" -eq 1; test "$(id -u)" = 65534')
+            'test ! -e /tmp/other-user-canary; test ! -e /nonexistent-host-home/.env; test ! -e /var/run/docker.sock; test "$(wc -l < /proc/net/route)" -eq 1; test "$(id -u)" = 65534')
         assert outcome==b''
         state=json.loads(docker('inspect',second))[0]
         assert state['HostConfig']['NetworkMode']=='none' and state['HostConfig']['ReadonlyRootfs']

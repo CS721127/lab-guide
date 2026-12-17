@@ -1,15 +1,27 @@
-# 备份与恢复演练
+# Backup and restore drill
 
 ```sh
 PYTHONPATH=services/api/src .venv/bin/python deploy/backup_local.py --verify-restore
 ```
 
-脚本把主业务库及LangGraph检查点备份到 `.local/backups/`，文件0600、目录0700，不上传外部，不覆盖旧文件。备份包含学生源码、账户摘要和可能存在的教师私有资料，应作为私有数据保管；不会包含 `.env` 中的NVIDIA明文密钥。
+The script backs up the main business database and the LangGraph checkpoints to
+`.local/backups/` with mode `0600` files in a `0700` directory. Nothing is uploaded;
+existing files are never overwritten. A backup contains student code, account
+summaries and any teacher-private material, so treat it as private data. It does
+not contain the plaintext API key from `.env`.
 
-恢复验证新建一个随机命名的临时数据库，撤销PUBLIC连接，恢复后检查迁移版本、对象数量、检查点及所有代码SHA-256，然后只删除脚本本次创建的临时库。主库和已有 labguide_test 不覆盖。报告默认按当前UTC日期命名，也可用--report-name指定新报告名，避免覆盖旧观测。
+Restore verification creates a randomly named temporary database, revokes PUBLIC
+connections, restores the dump, and checks the migration version, object counts,
+checkpoints and every code SHA-256. It then removes only the temporary database it
+created. The main database and the existing `labguide_test` database are never
+overwritten. Reports are named by the current UTC date by default; use
+`--report-name` to avoid overwriting an earlier observation.
 
-2026-11-01已真实演练，恢复版本0009，代码哈希不一致数0。备份是一个时间点快照，之后新增模型结果可能尚未包含；重要实验结束后可再备份。
+A real restore drill has been performed locally; the recovered database matched
+the migration version and reported zero code-hash mismatches. Older reports are
+kept locally as the schema evolved.
 
-11月3日新增功能和实验后再次演练，最终恢复版本0012，代码哈希不一致数0。报告为reports/backup-restore-final-2026-11-03.json，旧报告保留。
-
-正式灾难恢复应先保留当前数据，恢复到新库并核对，再由维护者确认切换。当前脚本没有直接覆盖主库的开关，也不代替异地加密备份或生产恢复方案。
+A production disaster recovery procedure should first preserve current data,
+restore into a new database, verify it, and have a maintainer confirm the switch.
+The script has no switch to overwrite the main database directly, and it does not
+replace an off-site encrypted backup or a production recovery plan.
