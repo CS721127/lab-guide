@@ -37,7 +37,7 @@ Migration 0002 adds exercise snapshots, sessions, immutable code versions and
 atomic request intents. The app can insert/read saved code but cannot update or
 delete it. Importing the sample course is explicit and repeatable; it refuses
 to change an already published ID/version. Full local page/API startup is
-documented in [Mac local development](../docs/development/local-mac.md).
+documented in [local setup](../docs/guides/local-setup.md).
 
 With the API running on port 8000, reproduce the database fault/recreation probe:
 
