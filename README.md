@@ -120,8 +120,11 @@ daily budget. See the [NVIDIA guide](docs/guides/nvidia.md) and the
 
 ```sh
 .venv/bin/python -m pytest -q                          # offline suite, no database
+.venv/bin/python deploy/prepare_local_database.py
+docker compose up -d --wait db
 PYTHONPATH=services/api/src .venv/bin/python deploy/prepare_test_database.py
 LABGUIDE_DB_NAME=labguide_test .venv/bin/python -m pytest -q services/api/integration_tests
+.venv/bin/python deploy/pull_runner_image.py
 .venv/bin/python -m pytest -q services/runner/tests
 cd apps/web && npm ci && npm run build
 ```
@@ -131,6 +134,8 @@ The offline suite spends no model budget. The CI workflow in
 and frontend build, then a PostgreSQL-backed integration suite and the
 container runner tests. Verification scripts write report files locally under
 `docs/reports/` and `docs/development/`; both directories are git-ignored.
+Stop the local database when finished with `docker compose down`; the data
+volume is preserved.
 
 ## Repository layout
 
